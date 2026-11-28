@@ -129,3 +129,12 @@ test('HSΔ is the median HS change since the range start, floored at 0, and sees
   assert.equal(hsDeltaSeries(settle, 0, 24 * HOUR, 1).total, 0);
   assert.equal(hsDeltaSeries([], 0, 24 * HOUR, 1).total, null);
 });
+test('nearestPoint picks the closest reading with a value and skips gaps', async () => {
+  const {nearestPoint} = await import('../assets/pair-comparison-data.js');
+  const pts = [{x: 0, y: 100}, {x: HOUR, y: null}, {x: 2 * HOUR, y: 104}, {x: 5 * HOUR, y: 110}];
+  assert.deepEqual(nearestPoint(pts, 1.2 * HOUR), {x: 2 * HOUR, y: 104});
+  assert.deepEqual(nearestPoint(pts, 0.4 * HOUR), {x: 0, y: 100});
+  assert.deepEqual(nearestPoint(pts, 9 * HOUR), {x: 5 * HOUR, y: 110});
+  assert.equal(nearestPoint([{x: 0, y: null}], 0), null);
+  assert.equal(nearestPoint([], 0), null);
+});
