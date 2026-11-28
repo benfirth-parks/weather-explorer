@@ -532,3 +532,13 @@ export function stormDensity(hnTotal, hwTotal, minHn = 2) {
   if (hnTotal === null || hwTotal === null || hnTotal < minHn || hwTotal <= 0) return null;
   return Math.round(hwTotal / hnTotal * 100);
 }
+/* The reading nearest time t among points with a value (gaps are null), or null when there is none. Used by the pair
+   chart's click-to-reference HS line (colleague's suggestion, Ben approved 28 Nov 2026). */
+export function nearestPoint(points, t) {
+  let best = null;
+  for (const p of points || []) {
+    if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y)) continue;
+    if (!best || Math.abs(p.x - t) < Math.abs(best.x - t)) best = p;
+  }
+  return best;
+}

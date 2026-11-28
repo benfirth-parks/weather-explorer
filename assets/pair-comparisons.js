@@ -1,4 +1,4 @@
-import {HOUR, metricSeries, binStepHours, hnIntervals, hwIntervals, hsDepthSeries, hsDeltaSeries, stormDensity, HN_GAUGE_CHECK_IDS, HN_NO_GAUGE_IDS} from './pair-comparison-data.js';
+import {HOUR, metricSeries, binStepHours, hnIntervals, hwIntervals, hsDepthSeries, hsDeltaSeries, nearestPoint, stormDensity, HN_GAUGE_CHECK_IDS, HN_NO_GAUGE_IDS} from './pair-comparison-data.js';
 import {rdpsFor} from './rdps.js';
 import {plotForPair, renderPlotProfile} from './plot-profile.js';
 import {dataKindTag, seriesDataKind} from './data-kind.js';
@@ -99,6 +99,40 @@ const cleanoutPlugin = {id: 'pairCleanouts', afterDatasetsDraw(chart, _args, opt
   });
   g.restore();
 }};
+/* HS reference line (colleague's suggestion, Ben approved 28 Nov 2026): with HS depth shown, a click on the chart draws a
+   dashed line right across it at the HS nearest that time, labelled, so a change in HS reads against the line instead of
+   the far-left axis. A second click clears it. */
+const hsRefPlugin = {id: 'pairHsRef', afterDatasetsDraw(chart, _args, opts) {
+  const ref = opts?.ref, y = chart.scales.yHs;
+  if (!ref || !y) return;
+  const g = chart.ctx, area = chart.chartArea, py = y.getPixelForValue(ref.y), px = chart.scales.x.getPixelForValue(ref.x);
+  if (py < area.top || py > area.bottom) return;
+  g.save();
+  g.strokeStyle = ref.color; g.fillStyle = ref.color; g.lineWidth = 1.5; g.setLineDash([6, 4]);
+  g.beginPath(); g.moveTo(area.left, py); g.lineTo(area.right, py); g.stroke();
+  g.setLineDash([]);
+  if (px >= area.left && px <= area.right) { g.beginPath(); g.arc(px, py, 3.5, 0, 2 * Math.PI); g.fill(); }
+  g.font = `600 ${chart.width < 560 ? 10 : 12}px system-ui, sans-serif`;
+  g.textAlign = 'left'; g.textBaseline = 'bottom';
+  g.fillText(`HS ${ref.y.toFixed(0)} cm · ${clock.format(ref.x)}`, area.left + 4, py - 3);
+  g.restore();
+}};
+function toggleHsRef(chart, evt) {
+  const opts = chart.options.plugins.pairHsRef;
+  if (opts.ref) { opts.ref = null; chart.update('none'); return; }
+  const t = chart.scales.x.getValueForPixel(evt.x), y = chart.scales.yHs;
+  let pick = null;
+  chart.data.datasets.forEach((d, i) => {
+    if (d.kind !== 'hsdepth' || !chart.isDatasetVisible(i)) return;
+    const p = nearestPoint(d.data, t);
+    if (!p) return;
+    const dist = Math.abs(y.getPixelForValue(p.y) - evt.y);
+    if (!pick || dist < pick.dist) pick = {x: p.x, y: p.y, color: d.borderColor, dist};
+  });
+  if (!pick) return;
+  opts.ref = {x: pick.x, y: pick.y, color: pick.color};
+  chart.update('none');
+}
 /* Same CAA OGRS wind-speed classes as the dashboard wind rose (km/h). */
 const WIND_CLASSES = [
   {label: 'Light (1–25)',     max: 25,       color: 'rgb(56,142,86)',  border: 'rgb(31,110,60)'},
@@ -553,12 +587,13 @@ async function render(view) {
   view.chart = new window.Chart(view.canvas, {
     type: 'line',
     data: {datasets: datasets.map(d => ({...d, parsing: false, pointRadius: 0, pointHoverRadius: 0, pointHitRadius: 10, spanGaps: d.spanGaps ?? false, fill: d.fill || false}))},
-    plugins: [arrowPlugin, cleanoutPlugin],
+    plugins: [arrowPlugin, cleanoutPlugin, hsRefPlugin],
     options: {
       responsive: true, maintainAspectRatio: false, animation: false,
       layout: {padding: {top: hasWind ? 14 : 0}},
       interaction: {mode: 'x', intersect: false},
-      plugins: {legend: {display: false}, pairCleanouts: {markers: cleanoutMarks}, tooltip: {enabled: false}}, // no hover box (Ben, 2026-10-21)
+      onClick: (evt, _els, chart) => toggleHsRef(chart, evt),
+      plugins: {legend: {display: false}, pairCleanouts: {markers: cleanoutMarks}, pairHsRef: {ref: null}, tooltip: {enabled: false}}, // no hover box (Ben, 2026-10-21)
       scales: {
         x: {type: 'time', min: from, max: to, offset: false, grid: {color: grid},
           // Ticks on fixed Alberta-time boundaries (UTC-6, midnight = 06:00 UTC), independent of the viewer's time zone.
