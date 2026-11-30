@@ -1,5 +1,5 @@
 // Latest simulated and observed snow profile for one study plot, read from the Banff Snowpack site.
-// GET /api/plot-profile?plot=bow_summit|simpson|goats_eye|bosworth_lower
+// GET /api/plot-profile?plot=bow_summit|simpson|goats_eye|parker_ridge|bosworth_lower|stanley_lower
 // bosworth_lower has no study plot; it reads the BYK Snowpack Model's flat-field run at the station instead.
 // The source season files are large and the source site sends no CORS header, so this reads them
 // server side and returns only what the paired pane draws (assets/plot-profile-data.js).

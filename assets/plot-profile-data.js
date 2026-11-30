@@ -34,11 +34,13 @@ export const BYK_POINTS = {
   stanley_lower: {id: 'fts-stanley', name: 'Stanley Lower', elevation: 1930,
     drivers: 'Driven by the Stanley Lower and Whymper stations: Stanley Lower temperature, humidity and snow depth (snowfall is added when its depth sensor rises), and Whymper ridge wind; cloud and radiation come from the weather model.'}
 };
-/* The three plots the Banff Snowpack site runs. */
+/* The four plots the Banff Snowpack site runs. Parker Ridge (Jasper, plot in the trees at 2010 m) joined the site
+   on 2026-11-22; its model is driven by Big Bend and Tangle Ridge, the two stations its pane pairs. */
 export const PLOTS = {
   bow_summit: 'Bow Summit',
   simpson: 'Simpson',
-  goats_eye: "Goat's Eye"
+  goats_eye: "Goat's Eye",
+  parker_ridge: 'Parker Ridge'
 };
 /* Paired panes whose stations sit at or beside a study plot. Pairs not listed get no profile
    rather than a distant plot. */
@@ -46,6 +48,7 @@ export const PAIR_PLOTS = {
   'fts-vulture,fts-bowsummit': 'bow_summit',
   'fts-simpup,fts-simplo': 'simpson',
   'fts-lookout,fts-sunshine': 'goats_eye',
+  'fts-tangleridge,fts-bigbend': 'parker_ridge',
   'fts-bosup,fts-boslo': 'bosworth_lower',
   'fts-whymper,fts-stanley': 'stanley_lower'
 };

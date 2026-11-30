@@ -79,6 +79,7 @@ test('only pairs at a study plot get a profile', () => {
   assert.equal(plotForPairIds(['fts-lookout', 'fts-sunshine']), 'goats_eye');
   assert.equal(plotForPairIds(['fts-bosup', 'fts-boslo']), 'bosworth_lower');
   assert.equal(plotForPairIds(['fts-whymper', 'fts-stanley']), 'stanley_lower');
+  assert.equal(plotForPairIds(['fts-tangleridge', 'fts-bigbend']), 'parker_ridge');
   assert.equal(plotForPairIds(['fts-stanley', 'fts-whymper']), null);
 });
 
