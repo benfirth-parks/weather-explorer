@@ -395,12 +395,18 @@ export async function readArchive(stationId) {
      and is marked ftsSeen so the FTS360 request window stays right.
    - Avalanche Canada never overrides NOAA or FTS360. */
 const rank = (r) => (r.source === NOAA_SOURCE ? 3 : isBackupRecord(r) ? 1 : 2);
+/* Weather fields an Avalanche Canada record can carry. A NOAA record with none of them is a radiation-only
+   reading (Burstall Pass, East End of Rundle: shortwave from NOAA GOES, weather from Avalanche Canada, Group 6),
+   so the two are joined rather than one replacing the other (Ben, 5 Dec 2026: the radiation records had been
+   wiping those stations' weather, leaving their rows blank). */
+const WEATHER_FIELDS = ["snowHeight", "airTempAvg", "airTempMax", "airTempMin", "windSpeedAvg", "windSpeedGust", "windDirAvg", "windDirPeak", "relativeHumidity"];
+const hasWeather = (r) => WEATHER_FIELDS.some((f) => typeof r[f] === "number" && Number.isFinite(r[f]));
 
 function combine(prev, record) {
   if (!prev) return record.source === NOAA_SOURCE ? record : { ...record };
   const a = rank(prev), b = rank(record);
-  if (b === 1 && a > 1) return prev;
-  if (a === 1 && b > 1) return record;
+  if (b === 1 && a > 1) return hasWeather(prev) ? prev : { ...record, ...prev };
+  if (a === 1 && b > 1) return hasWeather(record) ? record : { ...prev, ...record };
   if (a === b) return { ...prev, ...record };
   // NOAA and FTS360
   const noaa = a === 3 ? prev : record, fts = a === 3 ? record : prev;

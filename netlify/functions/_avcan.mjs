@@ -68,6 +68,7 @@ const FIELD_MAP = {
 };
 
 export const isBackupRecord = (r) => !!(r && r.source === AVCAN_SOURCE);
+const hasWeatherFields = (r) => !!r && Object.values(FIELD_MAP).some((f) => typeof r[f] === "number" && Number.isFinite(r[f]));
 
 /** One Avalanche Canada measurement -> archive record, or null. */
 export function convertMeasurement(m) {
@@ -138,7 +139,9 @@ export async function fetchBackup(stationId, observations, { now = Date.now(), f
   const only = isAvcanOnly(stationId);
   const avcanId = only ? AVCAN_ONLY_STATION_IDS[stationId] : AVCAN_STATION_IDS[stationId];
   if (!avcanId) return [];
-  const newest = only ? newestTime(observations, () => true) : newestPrimaryTime(observations);
+  /* Avalanche Canada-only stations: the newest record that carries weather, so NOAA radiation-only records
+     (Burstall Pass, East End of Rundle) do not move the window past hours Avalanche Canada never filled. */
+  const newest = only ? newestTime(observations, hasWeatherFields) : newestPrimaryTime(observations);
   if (!only && Number.isFinite(newest) && now - newest < BACKUP_AFTER_HOURS * 3600 * 1000) return [];
   const after = only && Number.isFinite(newest) ? newest - AVCAN_ONLY_OVERLAP_HOURS * 3600 * 1000 : newest;
   const from = Math.max(Number.isFinite(after) ? after : 0, now - MAX_BACKFILL_DAYS * 86400 * 1000);
