@@ -60,7 +60,7 @@ test("Kananaskis stations: Avalanche Canada every sync, from 6 h before the newe
   const fetchImpl = async (url) => { asked = new URL(String(url)); return { ok: true, json: async () => [...measurements].reverse() }; };
   // Archive current to 1 h ago: still fetched (no 3 h gate), starting 6 h before it.
   const newest = now - H;
-  const out = await fetchBackup("kc-rundle", [{ measurementDateTime: iso(newest), source: AVCAN_SOURCE }], { now, fetchImpl });
+  const out = await fetchBackup("kc-rundle", [{ measurementDateTime: iso(newest), source: AVCAN_SOURCE, airTempAvg: -5 }], { now, fetchImpl });
   assert.match(asked.pathname, /stations\/159\/measurements/);
   assert.equal(asked.searchParams.get("fromDate"), iso(newest - 6 * H));
   assert.equal(out.length, 6); // hours after newest - 6 h
@@ -71,4 +71,33 @@ test("Kananaskis stations: Avalanche Canada every sync, from 6 h before the newe
   await fetchBackup("kc-aster", [], { now, fetchImpl });
   assert.equal(asked.searchParams.get("fromDate"), iso(now - 7 * 24 * H));
   assert.deepEqual(despike([{ snowHeight: 10 }]), [{ snowHeight: 10 }]);
+});
+
+test("Kananaskis radiation stations: NOAA shortwave and Avalanche Canada weather for the same hour are joined", async () => {
+  const { mergeAndPrune } = await import("../netlify/functions/_weather-archive.mjs");
+  const t = new Date().toISOString();
+  const rad = { measurementDateTime: t, source: "noaa", swIn: 180 };
+  const wx = { measurementDateTime: t, source: AVCAN_SOURCE, airTempAvg: -4, snowHeight: 5 };
+  for (const [a, b] of [[rad, wx], [wx, rad]]) {
+    const [r] = mergeAndPrune([a], [b]);
+    assert.equal(r.swIn, 180);
+    assert.equal(r.airTempAvg, -4);
+    assert.equal(r.snowHeight, 5);
+  }
+  // A NOAA record that carries weather still wins outright over Avalanche Canada.
+  const noaaWx = { measurementDateTime: t, source: "noaa", airTempAvg: -2 };
+  assert.deepEqual(mergeAndPrune([noaaWx], [wx])[0], noaaWx);
+});
+
+test("Kananaskis radiation stations: radiation-only records do not move the Avalanche Canada window", async () => {
+  const now = Date.UTC(2026, 11, 5, 2);
+  let asked = null;
+  const fetchImpl = async (url) => { asked = new URL(String(url)); return { ok: true, json: async () => [] }; };
+  const lastWx = now - 10 * 24 * H;
+  const obs = [
+    { measurementDateTime: iso(lastWx), source: AVCAN_SOURCE, airTempAvg: -3 },
+    { measurementDateTime: iso(now - H), source: "noaa", swA: 1, swB: 2 }
+  ];
+  await fetchBackup("kc-burstall", obs, { now, fetchImpl });
+  assert.equal(asked.searchParams.get("fromDate"), iso(now - 7 * 24 * H)); // backfills the 7 days the radiation hid
 });
