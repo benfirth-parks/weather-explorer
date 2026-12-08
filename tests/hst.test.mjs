@@ -236,3 +236,15 @@ test('HST is never less than HN24', () => {
   assert.ok(hn24 > 4, `hn24 ${hn24}`);
   assert.equal(stormSnow(recs, NOW).hst, hn24);
 });
+
+/* Big depth rise with no gauge (Ben, 8 Dec 2026): Bosworth Lower rose 12 cm while RDPS forecast only 0.1-0.5 mm/h. */
+test('Bosworth Lower: a 12 cm rise counts though RDPS forecast under 1 mm', () => {
+  const fx = JSON.parse(readFileSync(new URL('./bosworth-dec8-fixture.json', import.meta.url)));
+  const forecast = fx.rdps.map(p => ({x: Date.parse(`${p.time}Z`), y: p.mm}));
+  const now = Date.parse('2026-12-08T22:00:00Z');
+  const hn = newSnow24h(fx.records, now, {gaugeCheck: true, forecast});
+  assert.ok(hn >= 11 && hn <= 13, `HN24 ${hn}`);
+  assert.ok(stormSnow(fx.records, now, {gaugeCheck: true, forecast}).hst >= hn);
+  const dry = forecast.map(p => ({...p, y: 0}));
+  assert.equal(newSnow24h(fx.records, now, {gaugeCheck: true, forecast: dry}), 0, 'RDPS dry: still not counted');
+});
