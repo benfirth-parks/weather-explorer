@@ -217,13 +217,15 @@ test('Simpson Lower: a nearby gauge confirms a depth rise RDPS fell just short o
   const forecast = [];
   for (let h = 72; h >= 0; h--) forecast.push({x: NOW - h * HOUR, y: h >= 9 && h <= 17 ? 0.1 : 0});
   const opts = {gaugeCheck: true, forecast};
-  assert.equal(newSnow24h(recs, NOW, opts), 0);
+  // RDPS as last resort (Ben, 8 Dec 2026): with no gauge data, 0.9 mm is not dry, so the rise stands.
+  assert.equal(newSnow24h(recs, NOW, opts), 2.1);
+  assert.equal(newSnow24h(recs, NOW, {gaugeCheck: true, forecast: forecast.map(p => ({...p, y: 0}))}), 0, 'RDPS dry: not counted');
   const verm = [];
   let total = 12.44;
   for (let h = 72; h >= 0; h--) { if (h >= 10 && h <= 12) total += 0.11; verm.push({measurementDateTime: new Date(NOW - h * HOUR).toISOString(), precipTotal: Math.round(total * 100) / 100}); }
   const withNeighbour = Object.assign([...forecast], {neighbourGauge: hourlyGauge(verm, NOW - 72 * HOUR, NOW)});
   assert.equal(newSnow24h(recs, NOW, {gaugeCheck: true, forecast: withNeighbour}), 2.1);
-  // A dry neighbour leaves the dip-recovery rule alone.
+  // A dry neighbour gauge outranks RDPS: the rise is not counted.
   const dry = Object.assign([...forecast], {neighbourGauge: hourlyGauge(verm.map(r => ({...r, precipTotal: 12.44})), NOW - 72 * HOUR, NOW)});
   assert.equal(newSnow24h(recs, NOW, {gaugeCheck: true, forecast: dry}), 0);
 });
