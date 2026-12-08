@@ -328,6 +328,30 @@ export const RDPS_DRY_MM = 0.2;
    the last cm of a storm is not held back. Dry or unconfirmed periods keep the 2 cm step (and the checks
    below still drop their rises), since a depth change then is sensor noise. */
 export const HN_CONFIRMED_THRESHOLD_CM = 1;
+/* Big depth rise with no gauge to ask (Ben, 8 Dec 2026). Bosworth Lower's depth rose 12 cm (38.6 to 50.7 cm)
+   from 05:00 to 16:00 MT on 8 Dec while RDPS forecast only 0.1 to 0.5 mm an hour, under RDPS_EXPECT_MM over any
+   8 h window, so every rise was dropped and HN24 showed 0. Where no gauge can confirm a rise (no gauge, or one
+   not reporting), a rise of SURGE_RISE_CM or more in the 3 h running median within SURGE_WINDOW_H is taken as
+   snowfall in its own right, the way a stuck gauge's is: rises from SURGE_WINDOW_H before it to GAUGE_AFTER_H
+   after it count (in 1 cm steps) unless RDPS was dry (under RDPS_DRY_MM over the window). The noise these
+   stations make (Simpson Lower's afternoon dip and recovery, 1 to 3 cm) never reaches SURGE_RISE_CM. */
+export const SURGE_RISE_CM = 5;
+export const SURGE_WINDOW_H = 6;
+// Times of a big depth rise: [{start, end}] around each 3 h median point SURGE_RISE_CM above the low of the SURGE_WINDOW_H before it.
+function surgePeriods(rows) {
+  const s3 = smoothedHs(rows, 3 * HOUR), periods = [];
+  let lo = 0;
+  for (let i = 0; i < s3.length; i++) {
+    const p = s3[i];
+    while (s3[lo].x < p.x - SURGE_WINDOW_H * HOUR) lo++;
+    let base = Infinity;
+    for (let j = lo; j <= i; j++) base = Math.min(base, s3[j].y);
+    if (p.y - base < SURGE_RISE_CM) continue;
+    const start = p.x - SURGE_WINDOW_H * HOUR, end = p.x + GAUGE_AFTER_H * HOUR, prev = periods.at(-1);
+    if (prev && start <= prev.end) prev.end = end; else periods.push({start, end});
+  }
+  return periods;
+}
 // Forecast precipitation (mm) for hours ending in (a, b]; null with no forecast hours there.
 function forecastBetween(forecast, a, b) {
   if (!forecast || !forecast.length) return null;
@@ -428,10 +452,14 @@ export function gaugeCheckedCredits(records, from, to, gaugeRecords = records, f
   const expected = t => forecastBetween(forecast, t - GAUGE_BEFORE_H * HOUR, t + GAUGE_AFTER_H * HOUR);
   const nearbyGauge = forecast && Array.isArray(forecast.neighbourGauge) ? forecast.neighbourGauge : null;
   const nearby = t => { const n = forecastBetween(nearbyGauge, t - GAUGE_BEFORE_H * HOUR, t + GAUGE_AFTER_H * HOUR); return n !== null && n >= GAUGE_CONFIRM_MM; };
+  // A big depth rise where no gauge can confirm it counts unless RDPS was dry (SURGE_RISE_CM).
+  const surge = surgePeriods(rows);
+  const inSurge = t => !inStuck(t) && gaugeHw(t) === null && surge.some(s => t >= s.start && t <= s.end);
+  const surgeOk = t => { const f = expected(t); return inSurge(t) && (f === null || f >= RDPS_DRY_MM); };
   // Precipitation positively confirmed around t: the gauge, RDPS, or (gauge stuck) RDPS not dry.
   const confirmed = t => {
     const g = gaugeHw(t), f = expected(t);
-    if (nearby(t)) return true;
+    if (nearby(t) || surgeOk(t)) return true;
     if (inStuck(t)) return f !== null && f >= RDPS_DRY_MM;
     return (g !== null && g >= GAUGE_CONFIRM_MM) || (f !== null && f >= RDPS_EXPECT_MM);
   };
@@ -439,7 +467,7 @@ export function gaugeCheckedCredits(records, from, to, gaugeRecords = records, f
   let onForecast = false;
   const credits = r3.credits.filter(c => {
     const g = gaugeHw(c.x), f = expected(c.x);
-    if (nearby(c.x)) return true;
+    if (nearby(c.x) || surgeOk(c.x)) return true;
     if (inStuck(c.x)) return f === null || f >= RDPS_DRY_MM;
     if (g !== null && g >= GAUGE_CONFIRM_MM) return true;
     if (f !== null && f >= RDPS_EXPECT_MM) { if (c.x > from && c.x <= to) onForecast = true; return true; }

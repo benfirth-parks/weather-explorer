@@ -1,0 +1,315 @@
+{
+"note": "Bosworth Lower (fts-boslo) hourly HS from /api/fts and RDPS from /api/rdps, 7-8 Dec 2026",
+"records": [
+{
+"measurementDateTime": "2026-12-07T10:00:00Z",
+"snowHeight": 37.3
+},
+{
+"measurementDateTime": "2026-12-07T11:00:00Z",
+"snowHeight": 37.2
+},
+{
+"measurementDateTime": "2026-12-07T12:00:00Z",
+"snowHeight": 37.2
+},
+{
+"measurementDateTime": "2026-12-07T13:00:00Z",
+"snowHeight": 37.5
+},
+{
+"measurementDateTime": "2026-12-07T14:00:00Z",
+"snowHeight": 37.5
+},
+{
+"measurementDateTime": "2026-12-07T15:00:00Z",
+"snowHeight": 37.4
+},
+{
+"measurementDateTime": "2026-12-07T16:00:00Z",
+"snowHeight": 38.0
+},
+{
+"measurementDateTime": "2026-12-07T17:00:00Z",
+"snowHeight": 37.3
+},
+{
+"measurementDateTime": "2026-12-07T18:00:00Z",
+"snowHeight": 36.8
+},
+{
+"measurementDateTime": "2026-12-07T19:00:00Z",
+"snowHeight": 37.3
+},
+{
+"measurementDateTime": "2026-12-07T20:00:00Z",
+"snowHeight": 37.1
+},
+{
+"measurementDateTime": "2026-12-07T21:00:00Z",
+"snowHeight": 37.7
+},
+{
+"measurementDateTime": "2026-12-07T22:00:00Z",
+"snowHeight": 37.6
+},
+{
+"measurementDateTime": "2026-12-07T23:00:00Z",
+"snowHeight": 37.6
+},
+{
+"measurementDateTime": "2026-12-08T00:00:00Z",
+"snowHeight": 38.2
+},
+{
+"measurementDateTime": "2026-12-08T01:00:00Z",
+"snowHeight": 38.4
+},
+{
+"measurementDateTime": "2026-12-08T02:00:00Z",
+"snowHeight": 38.9
+},
+{
+"measurementDateTime": "2026-12-08T03:00:00Z",
+"snowHeight": 38.9
+},
+{
+"measurementDateTime": "2026-12-08T04:00:00Z",
+"snowHeight": 38.0
+},
+{
+"measurementDateTime": "2026-12-08T05:00:00Z",
+"snowHeight": 38.8
+},
+{
+"measurementDateTime": "2026-12-08T06:00:00Z",
+"snowHeight": 38.5
+},
+{
+"measurementDateTime": "2026-12-08T07:00:00Z",
+"snowHeight": 38.6
+},
+{
+"measurementDateTime": "2026-12-08T08:00:00Z",
+"snowHeight": 38.5
+},
+{
+"measurementDateTime": "2026-12-08T09:00:00Z",
+"snowHeight": 38.5
+},
+{
+"measurementDateTime": "2026-12-08T10:00:00Z",
+"snowHeight": 38.2
+},
+{
+"measurementDateTime": "2026-12-08T11:00:00Z",
+"snowHeight": 38.6
+},
+{
+"measurementDateTime": "2026-12-08T12:00:00Z",
+"snowHeight": 39.6
+},
+{
+"measurementDateTime": "2026-12-08T13:00:00Z",
+"snowHeight": 40.6
+},
+{
+"measurementDateTime": "2026-12-08T14:00:00Z",
+"snowHeight": 40.9
+},
+{
+"measurementDateTime": "2026-12-08T15:00:00Z",
+"snowHeight": 40.7
+},
+{
+"measurementDateTime": "2026-12-08T16:00:00Z",
+"snowHeight": 42.4
+},
+{
+"measurementDateTime": "2026-12-08T17:00:00Z",
+"snowHeight": 45.7
+},
+{
+"measurementDateTime": "2026-12-08T18:00:00Z",
+"snowHeight": 46.3
+},
+{
+"measurementDateTime": "2026-12-08T19:00:00Z",
+"snowHeight": 49.9
+},
+{
+"measurementDateTime": "2026-12-08T20:00:00Z",
+"snowHeight": 49.6
+},
+{
+"measurementDateTime": "2026-12-08T21:00:00Z",
+"snowHeight": 48.6
+},
+{
+"measurementDateTime": "2026-12-08T22:00:00Z",
+"snowHeight": 50.7
+}
+],
+"rdps": [
+{
+"time": "2026-12-07T08:00",
+"mm": 0
+},
+{
+"time": "2026-12-07T09:00",
+"mm": 0
+},
+{
+"time": "2026-12-07T10:00",
+"mm": 0
+},
+{
+"time": "2026-12-07T11:00",
+"mm": 0
+},
+{
+"time": "2026-12-07T12:00",
+"mm": 0.1
+},
+{
+"time": "2026-12-07T13:00",
+"mm": 0.1
+},
+{
+"time": "2026-12-07T14:00",
+"mm": 0
+},
+{
+"time": "2026-12-07T15:00",
+"mm": 0.1
+},
+{
+"time": "2026-12-07T16:00",
+"mm": 0.1
+},
+{
+"time": "2026-12-07T17:00",
+"mm": 0
+},
+{
+"time": "2026-12-07T18:00",
+"mm": 0
+},
+{
+"time": "2026-12-07T19:00",
+"mm": 0
+},
+{
+"time": "2026-12-07T20:00",
+"mm": 0
+},
+{
+"time": "2026-12-07T21:00",
+"mm": 0
+},
+{
+"time": "2026-12-07T22:00",
+"mm": 0.1
+},
+{
+"time": "2026-12-07T23:00",
+"mm": 0.1
+},
+{
+"time": "2026-12-08T00:00",
+"mm": 0
+},
+{
+"time": "2026-12-08T01:00",
+"mm": 0
+},
+{
+"time": "2026-12-08T02:00",
+"mm": 0
+},
+{
+"time": "2026-12-08T03:00",
+"mm": 0.1
+},
+{
+"time": "2026-12-08T04:00",
+"mm": 0.1
+},
+{
+"time": "2026-12-08T05:00",
+"mm": 0.1
+},
+{
+"time": "2026-12-08T06:00",
+"mm": 0.1
+},
+{
+"time": "2026-12-08T07:00",
+"mm": 0
+},
+{
+"time": "2026-12-08T08:00",
+"mm": 0
+},
+{
+"time": "2026-12-08T09:00",
+"mm": 0.1
+},
+{
+"time": "2026-12-08T10:00",
+"mm": 0.1
+},
+{
+"time": "2026-12-08T11:00",
+"mm": 0.1
+},
+{
+"time": "2026-12-08T12:00",
+"mm": 0.2
+},
+{
+"time": "2026-12-08T13:00",
+"mm": 0.1
+},
+{
+"time": "2026-12-08T14:00",
+"mm": 0
+},
+{
+"time": "2026-12-08T15:00",
+"mm": 0
+},
+{
+"time": "2026-12-08T16:00",
+"mm": 0.1
+},
+{
+"time": "2026-12-08T17:00",
+"mm": 0.1
+},
+{
+"time": "2026-12-08T18:00",
+"mm": 0
+},
+{
+"time": "2026-12-08T19:00",
+"mm": 0.2
+},
+{
+"time": "2026-12-08T20:00",
+"mm": 0.5
+},
+{
+"time": "2026-12-08T21:00",
+"mm": 0
+},
+{
+"time": "2026-12-08T22:00",
+"mm": 0.1
+},
+{
+"time": "2026-12-08T23:00",
+"mm": 0.2
+}
+]
+}
