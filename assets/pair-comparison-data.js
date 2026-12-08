@@ -286,7 +286,10 @@ function hsCredits(rows, windowMs, from, threshold = () => HN_FROM_HS_THRESHOLD_
    STUCK_SMOOTH_H median only drives the stuck test.
    Simpson Lower (Ben, 5 Nov 2026) has no gauge, and its depth dips a couple of cm each afternoon and
    recovers by evening, which the ratchet counted as new snow. Stations with no gauge (HN_NO_GAUGE_IDS) count
-   a depth rise only when RDPS expected RDPS_EXPECT_MM or more over the window. gauge is then 'forecast' (no
+   a depth rise only when RDPS expected RDPS_EXPECT_MM or more over the window. RDPS as last resort (Ben, 8 Dec
+   2026; Bosworth Lower's 12 cm went uncounted on 0.6-0.9 mm of RDPS): with no gauge to ask, a rise now counts
+   unless RDPS was dry (under RDPS_DRY_MM); RDPS_EXPECT_MM only sets the 1 cm step. A neighbour gauge that stayed
+   dry still rejects the rise. gauge is then 'forecast' (no
    gauge, rises checked against RDPS alone), or 'missing' with no RDPS data, when HN comes from depth alone.
    Every station whose HN comes from its depth sensor is checked this way (Ben, 5 Nov 2026): gauge stations
    by the gauge and RDPS as at Sunshine, gauge-less ones by RDPS alone. Each needs an RDPS point in
@@ -399,7 +402,7 @@ function stuckPeriods(trace, rows, to) {
    dry one. A gauge is taken as not reporting from the start of any OFFLINE_FLAT_H window in which it was read
    (at least OFFLINE_COVERAGE of the hours) but rose under GAUGE_CONFIRM_MM while RDPS forecast OFFLINE_RDPS_MM or
    more, until it next rises GAUGE_CONFIRM_MM. While not reporting, the gauge is ignored and a depth rise counts
-   as HN only when RDPS expected RDPS_EXPECT_MM or more, as at the stations with no gauge. The periods are worked
+   as HN unless RDPS was dry, as at the stations with no gauge. The periods are worked
    out on the server from the station's archive (netlify/functions/_rdps.mjs fetchBackCheck) and ride on the
    RDPS points as `forecast.gaugeOffline` ([{start, end}], end null while still not reporting). */
 export const OFFLINE_FLAT_H = 72;
@@ -471,7 +474,10 @@ export function gaugeCheckedCredits(records, from, to, gaugeRecords = records, f
     if (inStuck(c.x)) return f === null || f >= RDPS_DRY_MM;
     if (g !== null && g >= GAUGE_CONFIRM_MM) return true;
     if (f !== null && f >= RDPS_EXPECT_MM) { if (c.x > from && c.x <= to) onForecast = true; return true; }
-    return g === null && f === null;
+    // RDPS as last resort (Ben, 8 Dec 2026): with no gauge to ask (a dry neighbour gauge counts as asked), the
+    // depth rise stands unless RDPS was dry (under RDPS_DRY_MM).
+    if (g !== null || forecastBetween(nearbyGauge, c.x - GAUGE_BEFORE_H * HOUR, c.x + GAUGE_AFTER_H * HOUR) !== null) return false;
+    return f === null || f >= RDPS_DRY_MM;
   });
   const gauge = !trace.length ? (forecast && forecast.length ? 'forecast' : 'missing')
     : inOffline(to) ? 'offline'
