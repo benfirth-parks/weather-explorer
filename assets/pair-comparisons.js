@@ -101,7 +101,7 @@ const cleanoutPlugin = {id: 'pairCleanouts', afterDatasetsDraw(chart, _args, opt
 }};
 /* HS reference line (colleague's suggestion, Ben approved 28 Nov 2026): with HS depth shown, a click on the chart draws a
    dashed line right across it at the HS nearest that time, labelled, so a change in HS reads against the line instead of
-   the far-left axis. A second click clears it. */
+   the HS axis. A second click clears it. */
 const hsRefPlugin = {id: 'pairHsRef', afterDatasetsDraw(chart, _args, opts) {
   const ref = opts?.ref, y = chart.scales.yHs;
   if (!ref || !y) return;
@@ -607,12 +607,14 @@ async function render(view) {
             callback: value => hours === 24 ? hourClock.format(value) : (hours === 72 ? `${dayClock.format(value)} ${hourClock.format(value)}` : dayClock.format(value))}},
         yTemp: {display: 'auto', position: 'left', title: axisName('yTemp', '°C'), border: axisBorder('yTemp'), grid: {color: grid}, ticks: axisTick('yTemp')},
         yWind: {display: hasWind ? 'auto' : false, position: 'right', beginAtZero: true, title: axisName('yWind', narrow ? 'km/h' : 'Wind km/h'), border: axisBorder('yWind'), grid: {drawOnChartArea: false}, ticks: axisTick('yWind')},
-        yHs: {display: hasDepth ? 'auto' : false, position: 'left', title: axisName('yHs', narrow ? 'HS' : 'HS cm'), border: axisBorder('yHs'), grid: {drawOnChartArea: false}, ticks: axisTick('yHs'),
-          grace: '10%'},
         yCm: {display: precipUnits.has('cm') ? 'auto' : false, position: 'right', beginAtZero: true, title: axisName('yCm', axisTitle('cm')), border: axisBorder('yCm'), grid: {drawOnChartArea: false}, ticks: axisTick('yCm'),
           suggestedMax: 2},
         yMm: {display: precipUnits.has('mm') ? 'auto' : false, position: 'right', beginAtZero: true, title: axisName('yMm', axisTitle('mm')), border: axisBorder('yMm'), grid: {drawOnChartArea: false}, ticks: axisTick('yMm'),
-          suggestedMax: 2}
+          suggestedMax: 2},
+        // HS scale on the right (Ben, 11 Dec 2026), outermost so the wind and HN/HW scales keep their places; it only
+        // appears once HS is clicked on in the legend.
+        yHs: {display: hasDepth ? 'auto' : false, position: 'right', title: axisName('yHs', narrow ? 'HS' : 'HS cm'), border: axisBorder('yHs'), grid: {drawOnChartArea: false}, ticks: axisTick('yHs'),
+          grace: '10%'}
       }
     }
   });
