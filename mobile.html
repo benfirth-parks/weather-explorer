@@ -1205,7 +1205,8 @@ function renderTrendHnCum(ids,bounds,windowHours){
   trendChart=new Chart(document.getElementById('trendChart'),{type:'line',data:{datasets},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:false},
     plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${ctx.raw.y} cm`}}},
     scales:{x:{type:'time',min:bounds.min,max:bounds.max,time:{unit:timeUnitFor(windowHours)},ticks:{color:c.text,font},grid:{color:c.grid}},
-      y:{beginAtZero:true,min:0,title:{display:true,text:'cm',color:c.text,font},ticks:{color:c.text,font},grid:{color:c.grid}}}}});
+      /* Scale on the right-hand side (Ben, 12 Dec 2026). */
+      y:{position:'right',beginAtZero:true,min:0,title:{display:true,text:'cm',color:c.text,font},ticks:{color:c.text,font},grid:{color:c.grid}}}}});
   document.getElementById('trendLegend').innerHTML=shown.map(({s,total})=>`<span class="legend-item"><span class="legend-dot" style="background:${s.color}"></span>${s.name} · ${total.toFixed(1)} cm</span>`).join('');
   bindLegendToggles(trendChart,[...document.getElementById('trendLegend').children],shown.map(x=>x.id),'trend-hn');
 }
