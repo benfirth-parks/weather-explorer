@@ -440,7 +440,9 @@ async function render(view) {
     cleanouts(ids),
     Promise.all(ids.map(id => (HN_GAUGE_CHECK_IDS.has(id) ? rdpsFor(id) : Promise.resolve(null))))
   ]);
-  const cleanoutMarks = cleanoutList.filter(m => m.t >= from && m.t <= to);
+  // A tick for today sits at 18:00, which can still be ahead of now: pin it to the graph's right edge until then.
+  const cleanoutMarks = cleanoutList.map(m => (m.t > to && m.t - to < 24 * HOUR ? {...m, t: to} : m))
+    .filter(m => m.t >= from && m.t <= to);
   if (version !== view.version || !view.card.isConnected || !view.state.open) return;
   view.panel.setAttribute('aria-busy', 'false');
 
