@@ -14,7 +14,7 @@ test('parseWhen reads common sheet formats as Alberta time', () => {
   assert.equal(parseWhen('10/14/2026 8:05:00'), MST(2026, 10, 14, 8, 5));
   assert.equal(parseWhen('14-Oct-2026', '2:15 PM'), MST(2026, 10, 14, 14, 15));
   assert.equal(parseWhen('Oct 14, 2026', '0930'), MST(2026, 10, 14, 9, 30));
-  assert.equal(parseWhen('2026-10-14'), MST(2026, 10, 14, 8, 0));
+  assert.equal(parseWhen('2026-10-14'), MST(2026, 10, 14, 18, 0));
   assert.equal(parseWhen('not a date'), null);
 });
 
@@ -30,9 +30,9 @@ test('ticked A/C days become markers, labelled from the Cleanout cell in the sam
   ].join('\n');
   const {markers, columns} = cleanoutsFromCsv(csv);
   assert.deepEqual(markers, [
-    {t: MST(2026, 11, 2, 8, 0), cleanout: 'Board + gauge'},
-    {t: MST(2026, 12, 2, 8, 0), cleanout: ''},
-    {t: MST(2026, 12, 3, 8, 0), cleanout: 'Cleanout'}
+    {t: MST(2026, 11, 2, 18, 0), cleanout: 'Board + gauge'},
+    {t: MST(2026, 12, 2, 18, 0), cleanout: ''},
+    {t: MST(2026, 12, 3, 18, 0), cleanout: 'Cleanout'}
   ]);
   assert.deepEqual(columns.blocks, [{ac: 3, cleanout: 4}, {ac: 9, cleanout: 10}]);
 });
