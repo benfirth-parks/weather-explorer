@@ -605,7 +605,7 @@ async function render(view) {
           },
           ticks: {...tick, maxRotation: 0, autoSkip: true, maxTicksLimit: 8,
             callback: value => hours === 24 ? hourClock.format(value) : (hours === 72 ? `${dayClock.format(value)} ${hourClock.format(value)}` : dayClock.format(value))}},
-        yTemp: {display: 'auto', position: 'left', title: axisName('yTemp', '°C'), border: axisBorder('yTemp'), grid: {color: grid}, ticks: axisTick('yTemp')},
+        yTemp: {display: 'auto', position: 'right', title: axisName('yTemp', '°C'), border: axisBorder('yTemp'), grid: {color: grid}, ticks: axisTick('yTemp')},
         yWind: {display: hasWind ? 'auto' : false, position: 'right', beginAtZero: true, title: axisName('yWind', narrow ? 'km/h' : 'Wind km/h'), border: axisBorder('yWind'), grid: {drawOnChartArea: false}, ticks: axisTick('yWind')},
         yCm: {display: precipUnits.has('cm') ? 'auto' : false, position: 'right', beginAtZero: true, title: axisName('yCm', axisTitle('cm')), border: axisBorder('yCm'), grid: {drawOnChartArea: false}, ticks: axisTick('yCm'),
           suggestedMax: 2},
