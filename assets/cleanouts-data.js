@@ -53,7 +53,7 @@ export function tabForPair(pair, tabs) {
 const checked = v => /^(true|yes|y|x|✓|✔|1)$/i.test(String(v).trim());
 const MONTHS = {jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12};
 
-/* A sheet date (and optional time) in Alberta time (UTC-6) -> epoch ms, or null. A date with no time is placed at 08:00, the morning study plot observation. */
+/* A sheet date (and optional time) in Alberta time (UTC-6) -> epoch ms, or null. A date with no time is placed at 18:00 (6 pm), end of the control day (Ben, 2026-12-12). */
 export function parseWhen(dateText, timeText = '') {
   const s = String(dateText).trim();
   let y, mo, d, rest = '';
@@ -66,7 +66,7 @@ export function parseWhen(dateText, timeText = '') {
   y = +y; if (y < 100) y += 2000;
   if (!mo || !+d) return null;
   const t = (String(timeText).trim() || rest.trim()).match(/^(\d{1,2})(?::?(\d{2}))?(?::\d{2})?\s*([ap]\.?m\.?)?/i);
-  let h = 8, min = 0;
+  let h = 18, min = 0;
   if (t && (t[2] !== undefined || t[3])) {
     h = +t[1]; min = +(t[2] || 0);
     if (t[3]) { const pm = /p/i.test(t[3]); if (h === 12) h = pm ? 12 : 0; else if (pm) h += 12; }
