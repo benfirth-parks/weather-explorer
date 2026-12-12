@@ -96,7 +96,7 @@ export function radiationChartConfig({ records, from, to, hours, fontSize = 11, 
       },
       scales: {
         x: { type: 'time', min: from, max: to, time: { unit: hours <= 48 ? 'hour' : 'day' }, ticks: tick, grid: { color: grid } },
-        y: { ticks: tick, grid: { color: grid }, title: { display: true, text: 'W/m² (above 0 warms snow)', color: text } }
+        y: { position: 'right', ticks: tick, grid: { color: grid }, title: { display: true, text: 'W/m² (above 0 warms snow)', color: text } }
       }
     }
   };

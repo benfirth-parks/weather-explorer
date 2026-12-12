@@ -427,7 +427,7 @@ function renderTrend(){
         x:{type:'time', min:viewRange.from, max:viewRange.to,
            ticks:{color:'#96a0b0',font:{family:"'Courier Prime', monospace",size:10}},
            grid:{color:'#232936'}},
-        y:{ticks:{color:'#96a0b0',font:{family:"'Courier Prime', monospace",size:10}},
+        y:{position:'right',ticks:{color:'#96a0b0',font:{family:"'Courier Prime', monospace",size:10}},
            grid:{color:'#232936'},
            title:{display:true,text:meta.unit,color:'#96a0b0',font:{family:"'Courier Prime', monospace",size:10}}}
       }
@@ -455,7 +455,7 @@ function renderGust(){
       plugins:{legend:{display:false}},
       scales:{
         x:{type:'time', min:viewRange.from, max:viewRange.to, ticks:{color:'#96a0b0',font:{family:"'Courier Prime', monospace",size:10}}, grid:{color:'#232936'}},
-        y:{beginAtZero:true, ticks:{color:'#96a0b0',font:{family:"'Courier Prime', monospace",size:10}}, grid:{color:'#232936'}, title:{display:true,text:'km/h',color:'#96a0b0',font:{family:"'Courier Prime', monospace",size:10}}}
+        y:{position:'right',beginAtZero:true, ticks:{color:'#96a0b0',font:{family:"'Courier Prime', monospace",size:10}}, grid:{color:'#232936'}, title:{display:true,text:'km/h',color:'#96a0b0',font:{family:"'Courier Prime', monospace",size:10}}}
       }
     }
   });
