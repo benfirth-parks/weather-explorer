@@ -36,7 +36,7 @@ export const STATION_META = [
   // Group 2 · Banff Fire
   { stationId: "fts-boulder",     name: "Boulder Creek - Fire",               elevation: 1650, park: "Kootenay", group: 2, ns: "South", ew: "West" },
   { stationId: "fts-pikarun",     name: "Pika Run - AB Env / LLSA",           elevation: 2200, park: "Banff",    group: 2, ns: "North", ew: "West" },
-  { stationId: "fts-vermillion",  name: "Vermillion Crossing - Fire",         elevation: 1310, park: "Kootenay", group: 2, ns: "South", ew: "East" },
+  { stationId: "fts-vermillion",  name: "Vermillion Crossing - Fire",         elevation: 1310, park: "Kootenay", group: 1, ns: "South", ew: "East" },
   { stationId: "fts-lakelouise",  name: "Lake Louise - Fire",                 elevation: 1730, park: "Banff",    group: 2, ns: "North", ew: "West" },
   { stationId: "fts-castle",      name: "Castle - Fire",                      elevation: 1450, park: "Banff",    group: 2, ns: "South", ew: "East" },
   { stationId: "fts-skoki",       name: "Skoki - AB Env",                     elevation: 2160, park: "Banff",    group: 2, ns: "North", ew: "West" },
