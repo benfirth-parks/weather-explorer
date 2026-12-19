@@ -12,7 +12,7 @@
 // fallback.
 //
 // When ingestion has never run (no data/lrgs/latest.json), returns 503 with
-// { error: "no-lrgs-data-yet" } so index2.html can fall back cleanly.
+// { error: "no-lrgs-data-yet" } so a caller can fall back cleanly.
 
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
