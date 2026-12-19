@@ -23,6 +23,15 @@ const line = (label, color, data, yAxisID, extra = {}) => ({
   pointRadius: 0, pointHoverRadius: 3, tension: 0, spanGaps: false, ...extra
 });
 const pts = (rows, key) => rows.map((r) => ({ x: r.t, y: r[key] }));
+/* Wind speed points carrying direction arrows (assets/wind-arrows.js, as on the main page): about
+   48 arrows across the graph, on every Nth point. */
+function windPts(rows, speedKey, dirKey) {
+  const every = Math.max(1, Math.ceil(rows.length / 48));
+  return rows.map((r, i) => {
+    const d = r[dirKey];
+    return { x: r.t, y: r[speedKey], dir: d != null && d >= 0 && d <= 360 ? d : null, arrow: i % every === 0 };
+  });
+}
 const S = (key, rows, axis, extra) => line(SERIES[key].label, SERIES[key].color, pts(rows, key), axis, extra);
 
 /* Builds the tab's panels in the main page's markup (.panel, .panel-header, .chart-box, .legend-row).
@@ -138,6 +147,7 @@ function timeChart(slot, rows, datasets, scales, legendKey, defaultHidden, ctx, 
   const chart = new Chart(slot.canvas, {
     type: "line",
     data: { datasets },
+    plugins: window.WindArrows ? [window.WindArrows.plugin] : [],
     options: {
       responsive: true, maintainAspectRatio: false, animation: false, normalized: true,
       interaction: { mode: "index", intersect: false },
@@ -189,8 +199,8 @@ function seasonDatasets(rows, pair, n) {
     S("hn24Filtered", rows, "ySnow", { borderDash: [5, 3] }),
     S("tempHigh", rows, "yOther"),
     S("tempLow", rows, "yOther"),
-    S("wspd", rows, "yOther"),
-    S("mxSpd", rows, "yOther"),
+    line(SERIES.wspd.label, SERIES.wspd.color, windPts(rows, "wspd", "dir"), "yOther"),
+    line(SERIES.mxSpd.label, SERIES.mxSpd.color, windPts(rows, "mxSpd", "mxDir"), "yOther"),
     S("h2o1", rows, "yOther"),
     h2o24Set(rows),
     errorSet(rows)
@@ -252,14 +262,14 @@ export function renderWindRose(host, data, pair, ctx = {}) {
   const [r, g, t] = layout(host, `Wind Rose · ${data.name}`,
     `${data.resolution === 1 ? "Hours" : "Days"} of wind from each direction, stacked by CAA OGRS wind speed class (km/h) · graph ${resText(res)}. ${HINT}`,
     [{ kind: "rose-pair", titles: ["Average wind", "Maximum wind (gust)"] },
-     { kind: "chart", short: true, title: "Wind speed and direction", sub: "Average and maximum wind with 25, 40 and 60 km/h reference lines; direction dots on the right-hand scale" }, { kind: "table" }]);
+     { kind: "chart", short: true, title: "Wind speed and direction", sub: "Average and maximum wind with 25, 40 and 60 km/h reference lines; arrows point the way the wind blows toward" }, { kind: "table" }]);
   const c = themeColours();
   cleanups.push(window.WindRose.render(r.canvases[0], window.WindRose.count(hourly, "dir", "wspd"), c));
   cleanups.push(window.WindRose.render(r.canvases[1], window.WindRose.count(hourly, "mxDir", "mxSpd"), c));
   const refs = WIND_REFERENCES.map((v) => line(`${v} km/h reference`, WIND_REFERENCE, rows.map((x) => ({ x: x.t, y: v })), "ySpeed", { borderWidth: 1, borderDash: [6, 4], noTooltip: true }));
   const datasets = [
-    line(SERIES.wspd.label, SERIES.wspd.color, pts(rows, "wspd"), "ySpeed", { borderWidth: 2 }),
-    line(SERIES.mxSpd.label, SERIES.mxSpd.color, pts(rows, "mxSpd"), "ySpeed", { borderWidth: 2 }),
+    line(SERIES.wspd.label, SERIES.wspd.color, windPts(rows, "wspd", "dir"), "ySpeed", { borderWidth: 2 }),
+    line(SERIES.mxSpd.label, SERIES.mxSpd.color, windPts(rows, "mxSpd", "mxDir"), "ySpeed", { borderWidth: 2 }),
     ...refs,
     line("Avg direction (°)", SERIES.wspd.color, pts(rows, "dir"), "yDir", { showLine: false, pointRadius: 1.6 }),
     line("Max direction (°)", SERIES.mxSpd.color, pts(rows, "mxDir"), "yDir", { showLine: false, pointRadius: 1.6 })

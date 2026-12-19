@@ -369,6 +369,7 @@
 <link rel="stylesheet" href="/assets/data-kind.css">
 <script src="/assets/legend-toggle.js"></script>
 <script src="/assets/wind-rose.js"></script>
+<script src="/assets/wind-arrows.js"></script>
 <script defer src="https://banff-app-portal.netlify.app/t.js" data-app="rockiesweatherdataexplorer"></script>
 <style>
 .feed-status-banner{background:#fff3d6;color:#5a3d00;border-bottom:1px solid #e2b85a;padding:8px 16px;font-size:0.875rem;line-height:1.4;text-align:center;}
@@ -1501,37 +1502,11 @@ function renderWindRose(ids){
   if(canvas._windRoseCleanup){canvas._windRoseCleanup();canvas._windRoseCleanup=null;}
   canvas._windRoseCleanup=window.WindRose.render(canvas,buildWindRoseDatasets(ids),chartTextColors());
 }
-/* Wind-direction arrows on the average-wind chart: one arrow per station every 4 h (Alberta-time hours
-   0,4,8,...), pointing the way the wind blows toward (reported direction + 180°). Longer ranges
-   thin to every 12 h (≤30 d) or 24 h so the arrows stay legible. */
-const windArrowCache={};
-function windArrowImage(color){
-  if(windArrowCache[color]) return windArrowCache[color];
-  const size=16, cv=document.createElement('canvas'); cv.width=size; cv.height=size;
-  const g=cv.getContext('2d'); g.fillStyle=color; g.strokeStyle=color; g.lineWidth=1.8; g.lineCap='round';
-  g.beginPath(); g.moveTo(8,14); g.lineTo(8,5); g.stroke();
-  g.beginPath(); g.moveTo(8,1); g.lineTo(12.5,7); g.lineTo(3.5,7); g.closePath(); g.fill();
-  windArrowCache[color]=cv; return cv;
-}
-/* Draws the direction arrows a few pixels above each line (screen space, so the offset
-   doesn't rotate with the arrow). */
-const WIND_ARROW_OFFSET_PX=11;
-const windArrowPlugin={id:'windArrows',afterDatasetsDraw(chart){
-  const g=chart.ctx, area=chart.chartArea;
-  g.save(); g.beginPath(); g.rect(area.left,area.top-WIND_ARROW_OFFSET_PX-8,area.right-area.left,area.bottom-area.top+WIND_ARROW_OFFSET_PX+8); g.clip();
-  chart.data.datasets.forEach((ds,i)=>{
-    const meta=chart.getDatasetMeta(i); if(meta.hidden||!chart.isDatasetVisible(i)) return;
-    const img=windArrowImage(ds.arrowColor||ds.borderColor);
-    meta.data.forEach((el,j)=>{
-      const p=ds.data[j]; if(!p||!p.arrow||p.dir===null) return;
-      g.save(); g.translate(el.x, el.y-WIND_ARROW_OFFSET_PX); g.rotate(((p.dir+180)%360)*Math.PI/180);
-      g.drawImage(img,-img.width/2,-img.height/2); g.restore();
-    });
-  });
-  g.restore();
-}};
-function windArrowStepHours(spanHours){return spanHours<=168?4:spanHours<=720?12:24;}
-function isWindArrowTime(ms,stepHours){const mstHour=Math.floor((ms-7*3600000)/3600000); return ((mstHour%stepHours)+stepHours)%stepHours===0;}
+/* Wind-direction arrows: assets/wind-arrows.js (shared with /long-term/). */
+const windArrowImage=window.WindArrows.image;
+const windArrowPlugin=window.WindArrows.plugin;
+const windArrowStepHours=window.WindArrows.stepHours;
+const isWindArrowTime=window.WindArrows.isArrowTime;
 function renderGust(ids){
   const c=chartTextColors();
   const focusIds=windFocusIds(ids);
