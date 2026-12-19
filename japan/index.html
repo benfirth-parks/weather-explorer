@@ -1169,7 +1169,7 @@ function kpiBodyHTML(sum,inPair){
   const id=sum.station.stationId;
   const stats=[];
   if(usesHW24(id)){
-    stats.push(`<span class="kpi-stat"><span class="kpi-stat-label">HW24<span class="dk-tag dk-raw dk-mini" title="Raw: read straight from the station sensors or a field observation. Bad readings are filtered out; totals, averages and peaks of raw readings stay raw.">R</span></span><span class="kpi-stat-value">${sum.hw!==null?sum.hw.toFixed(1)+' mm':'—'}</span></span>`);
+    stats.push(`<span class="kpi-stat"><span class="kpi-stat-label">HW24${dkTag(sum.station.model?'interp':'raw',true)}</span><span class="kpi-stat-value">${sum.hw!==null?sum.hw.toFixed(1)+' mm':'—'}</span></span>`);
   } else if(!HIDE_SNOW_IDS.has(id)){
     stats.push(`<span class="kpi-stat"><span class="kpi-stat-label">New snow 24h<span class="dk-tag dk-interp dk-mini" title="Interpreted: worked out by the site's rules or a model from the raw readings, not measured directly.">I</span></span><span class="kpi-stat-value">${sum.snow!==null?sum.snow.toFixed(1)+' cm':'—'}</span></span>`);
   }
@@ -1659,7 +1659,7 @@ const hasPrecip = records.some(d =>
     if(!state.touched&&opts.some(([k])=>k==='radiation')) state.metric='radiation';
     if(opts.length&&!opts.some(([k])=>k===state.metric)) state.metric=opts[0][0];
     snowState[id]=state;
-    card.innerHTML=`<div class="station-card-head"><div><div class="station-card-title">${s.name}${dkTag(metricDataKind(state.metric))}</div><div class="station-card-meta">${s.park} · ${s.elevation} m</div></div><select class="small-select" data-role="snow-metric" aria-label="Accumulation metric for ${s.name}">${snowMetricOptionsHtml(opts,state.metric)}</select></div><div class="range-label"><select class="small-select" data-role="snow-hours" aria-label="Time range for ${s.name}">${SNOW_CARD_RANGES.map(([h,l])=>`<option value="${h}" ${state.hours===h?'selected':''}>${l}</option>`).join('')}</select></div><div class="chart-box" data-role="snow-chartbox" title="Click to enlarge" style="height:220px;margin-top:var(--space-3);"><canvas id="snowChart-${id}"></canvas><button type="button" class="enlarge-chip" data-role="snow-enlarge" aria-label="Enlarge chart">Enlarge</button></div><div class="resize-handle" data-target="self"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v6h-6M15 21L21 15"/></svg></div>`;
+    card.innerHTML=`<div class="station-card-head"><div><div class="station-card-title">${s.name}${dkTag(s.model?'interp':metricDataKind(state.metric))}</div><div class="station-card-meta">${s.park} · ${s.elevation} m</div></div><select class="small-select" data-role="snow-metric" aria-label="Accumulation metric for ${s.name}">${snowMetricOptionsHtml(opts,state.metric)}</select></div><div class="range-label"><select class="small-select" data-role="snow-hours" aria-label="Time range for ${s.name}">${SNOW_CARD_RANGES.map(([h,l])=>`<option value="${h}" ${state.hours===h?'selected':''}>${l}</option>`).join('')}</select></div><div class="chart-box" data-role="snow-chartbox" title="Click to enlarge" style="height:220px;margin-top:var(--space-3);"><canvas id="snowChart-${id}"></canvas><button type="button" class="enlarge-chip" data-role="snow-enlarge" aria-label="Enlarge chart">Enlarge</button></div><div class="resize-handle" data-target="self"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v6h-6M15 21L21 15"/></svg></div>`;
     wrap.appendChild(card);
     const sel=card.querySelector('[data-role="snow-metric"]');
     sel.addEventListener('change',e=>{snowState[id].metric=e.target.value; snowState[id].touched=true; renderSnowCards(ids);});
@@ -1978,6 +1978,6 @@ window.weatherPairComparisonHost = {
 <script type="module" src="/assets/hst-table.js"></script>
   <!-- App feedback box: suggestions go to the site's Netlify form "app-feedback" and wait for Ben's approval -->
   <form name="app-feedback" data-netlify="true" netlify-honeypot="bot-field" hidden><input name="app"><input name="subject"><input name="topic"><textarea name="suggestion"></textarea><input name="name"><input name="page"><input name="bot-field"></form>
-  <script src="assets/app-feedback.js" data-app="Japan Touring Weather" defer></script>
+  <script src="/assets/app-feedback.js" data-app="Japan Touring Weather" defer></script>
 </body>
 </html>
