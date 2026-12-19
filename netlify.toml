@@ -71,6 +71,10 @@
 [functions."longterm-build"]
   schedule = "40 * * * *"
 
+# NOAA history backfill: walks back day by day until the LRGS servers hold nothing older, then idles.
+[functions."noaa-backfill"]
+  schedule = "0,30,50 * * * *"
+
 # Site health check: 45 minutes past every hour, in UTC.
 [functions."site-health-check"]
   schedule = "45 * * * *"

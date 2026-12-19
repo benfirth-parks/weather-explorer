@@ -23,6 +23,12 @@ summaries in Blobs store `rockies-longterm-v1`, built by the hourly `longterm-bu
 All nine Power BI tabs. Graphs smooth by range width; drag across a graph to zoom into a segment.
 Linked from the main page's header ("Long-term").
 
+## NOAA history backfill
+`noaa-backfill` (at :00, :30, :50) walks back one UTC day at a time asking every LRGS server for older messages,
+keeps the raw messages in Blobs store `rockies-noaa-history-v1` (`raw/<YYYY-MM-DD>.json`, progress in `state.json`)
+and merges the decoded records into the station archive (NOAA wins, as in the hourly sync). It stops after 3 days
+no server holds. Ben, 19 Dec 2026: "store the data locally, downloaded from NOAA as far back as possible".
+
 ## Open items
 - Show the hourly-data table on expanded station graphs by default, with no click needed (here and on the K Country and Jasper pages).
 - NOAA MADIS is under evaluation. Stay on FTS until a side-by-side validation is done.
