@@ -1,0 +1,47 @@
+/* Shared by index.html and mobile.html: UI polish from the Dec 2026 site audit. Loaded after the page styles. */
+.kpi-pair-title,.kpi-stat-label{font-size:11px;}
+.twilight-info .twilight-label,.river-info .river-label,.ai-chat-panel-foot{font-size:10px;}
+.hn-gauge-flag{font-size:11px;}
+.station-item:focus-visible{outline:2px solid var(--color-primary);outline-offset:-2px;}
+.season-icon{display:none;width:16px;height:16px;}
+
+/* Station list badges and live dots (were inline styles) */
+.st-badge{font-size:10px;color:var(--color-text-faint);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:1px 4px;margin-left:2px;vertical-align:1px;}
+.st-badge-warn{color:var(--color-warning);border-color:var(--color-warning);}
+.st-badge-prov{border-style:dashed;}
+.live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;}
+.live-dot.ok{background:var(--color-success);}
+.live-dot.warn{background:var(--color-warning);}
+.about-section{border-bottom:none;flex:1;}
+.about-text{font-size:var(--text-xs);color:var(--color-text-muted);line-height:1.6;}
+.about-text a{color:var(--color-primary);}
+
+/* Closed pair cards fill their grid row, so cards in one row line up */
+.kpi-pair.pair-expandable:not(.pair-open){align-self:stretch;}
+
+/* Long panel help text: two lines, with a More toggle (assets/panel-notes.js) */
+.panel-title-sub.note-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.panel-title-sub.note-clamp.note-open{display:block;-webkit-line-clamp:unset;}
+.note-toggle{background:none;border:none;padding:0;margin-top:2px;font:inherit;font-size:var(--text-xs);color:var(--color-primary);cursor:pointer;}
+.note-toggle:hover{text-decoration:underline;}
+
+/* Top bar: title stays on one line at every width */
+.brand-text{white-space:nowrap;}
+@media (max-width: 1280px){
+  .brand-sub{display:none;}
+  .ai-chat-input{width:170px;}
+}
+@media (max-width: 1100px){
+  .twilight-info .twilight-label,.river-info .river-label{display:none;}
+}
+@media (max-width: 768px){
+  .brand{min-width:0;}
+  .brand-text{overflow:hidden;text-overflow:ellipsis;}
+  .season-icon{display:block;}
+  .season-btn .caret{display:none;}
+  .main{padding-bottom:136px;}
+  .mtab-badge{font-size:10px;}
+}
+@media (max-width: 480px){
+  .brand-text-tail{display:none;}
+}

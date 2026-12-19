@@ -20,72 +20,22 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Work+Sans:wght@300..700&display=swap" rel="stylesheet">
 <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/leaflet-lasso/dist/leaflet-lasso.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet-lasso@2.2.13/dist/leaflet-lasso.umd.min.js" integrity="sha384-y5PzuksbFNVHES06N3f6wwQcMEn6RneYWPZOl6KfYNDC/eNXL19I7EgkLQ2faY0+" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" integrity="sha384-NrKB+u6Ts6AtkIhwPixiKTzgSKNblyhlk0Sohlgar9UHUBzai/sgnNNWWd291xqt" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js" integrity="sha384-cVMg8E3QFwTvGCDuK+ET4PD341jF3W8nO1auiXfuZNQkzbUUiBGLsIQUE+b1mxws" crossorigin="anonymous"></script>
 <script>if(window.Chart&&Chart.defaults.scales&&Chart.defaults.scales.time){Object.assign(Chart.defaults.scales.time.ticks,{maxRotation:0,autoSkipPadding:14});}</script>
 <script src="/assets/site-time.js"></script>
+<script defer src="/assets/panel-notes.js"></script>
 <script src="/assets/default-groups.js"></script>
+<link rel="stylesheet" href="/assets/css/theme.css">
 <style>
-:root, [data-theme="light"] {
-  --color-bg:#f2f4f4; --color-surface:#f8f9f9; --color-surface-2:#fbfcfc; --color-surface-offset:#eceef0; --color-surface-offset-2:#e2e5e7; --color-surface-dynamic:#d9dcdf;
-  --color-divider:#d5d8da; --color-border:#cbcfd2; --color-text:#1a2226; --color-text-muted:#5c6a70; --color-text-faint:#99a3a7; --color-text-inverse:#f7f9f9;
-  --color-primary:#0d7f8a; --color-primary-hover:#0a6069; --color-primary-highlight:#cfe6e8; --color-warning:#b5651d; --color-error:#a1303f; --color-gold:#b5860b; --color-success:#3f7a3a; --color-blue:#2266a1; --color-purple:#6a4a9e;
-  --radius-sm:0.3rem; --radius-md:0.5rem; --radius-lg:0.75rem; --radius-xl:1rem; --radius-full:9999px; --transition-interactive:160ms cubic-bezier(0.16,1,0.3,1);
-  --shadow-sm:0 1px 2px oklch(0.2 0.02 220 / 0.08); --shadow-md:0 4px 14px oklch(0.2 0.02 220 / 0.10); --shadow-lg:0 14px 34px oklch(0.2 0.02 220 / 0.16);
-  --font-display:'General Sans','Work Sans',sans-serif; --font-body:'Work Sans',sans-serif; --font-mono:'Courier Prime',ui-monospace,monospace;
-}
-[data-theme="dark"] {
-  --color-bg:#12161a; --color-surface:#171c21; --color-surface-2:#1b2126; --color-surface-offset:#1e252b; --color-surface-offset-2:#242c33; --color-surface-dynamic:#2c3640;
-  --color-divider:#262e35; --color-border:#333d46; --color-text:#d7dee1; --color-text-muted:#8b9aa1; --color-text-faint:#5c6a71; --color-text-inverse:#12161a;
-  --color-primary:#4fc4ce; --color-primary-hover:#6fd3db; --color-primary-highlight:#1e3a3d; --color-warning:#e2a35e; --color-error:#e17d8c; --color-gold:#e0c069; --color-success:#8fca85; --color-blue:#7bb0e0; --color-purple:#b39ce0;
-  --shadow-sm:0 1px 2px oklch(0 0 0 / 0.3); --shadow-md:0 4px 14px oklch(0 0 0 / 0.35); --shadow-lg:0 14px 34px oklch(0 0 0 / 0.5);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) { --color-bg:#12161a; --color-surface:#171c21; --color-surface-2:#1b2126; --color-surface-offset:#1e252b; --color-surface-offset-2:#242c33; --color-surface-dynamic:#2c3640; --color-divider:#262e35; --color-border:#333d46; --color-text:#d7dee1; --color-text-muted:#8b9aa1; --color-text-faint:#5c6a71; --color-text-inverse:#12161a; --color-primary:#4fc4ce; --color-primary-hover:#6fd3db; --color-primary-highlight:#1e3a3d; --color-warning:#e2a35e; --color-error:#e17d8c; --color-gold:#e0c069; --color-success:#8fca85; --color-blue:#7bb0e0; --color-purple:#b39ce0; --shadow-sm:0 1px 2px oklch(0 0 0 / 0.3); --shadow-md:0 4px 14px oklch(0 0 0 / 0.35); --shadow-lg:0 14px 34px oklch(0 0 0 / 0.5); }
-}
-:root{--text-xs:0.75rem;--text-sm:0.8125rem;--text-base:0.9375rem;--text-lg:1.0625rem;--text-xl:1.375rem;--space-1:0.25rem;--space-2:0.5rem;--space-3:0.75rem;--space-4:1rem;--space-5:1.25rem;--space-6:1.5rem;--space-8:2rem;--space-10:2.5rem;--space-12:3rem;--space-16:4rem}
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%}
-body{font-family:var(--font-body);font-size:var(--text-base);color:var(--color-text);background:var(--color-bg);-webkit-font-smoothing:antialiased;}
-button,input,select{font:inherit;color:inherit} button{cursor:pointer;background:none;border:none}
-.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
-/* Every numeric surface gets tabular figures so digits line up column to column. */
-.kpi-value,.kpi-stats,.freshness,.hl-table td,.hl-table th,.station-card-meta,.range-label{font-variant-numeric:tabular-nums;font-feature-settings:'tnum' 1}
-:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px;border-radius:var(--radius-sm)}
-
-.app{display:grid;grid-template-columns:350px 1fr;grid-template-rows:60px 1fr;height:100vh;}
-.topbar{grid-column:1/3;display:flex;align-items:center;justify-content:space-between;padding:0 var(--space-5);border-bottom:1px solid var(--color-divider);background:var(--color-surface);z-index:20;}
-.brand{display:flex;align-items:center;gap:var(--space-3);}
-.brand-mark{width:26px;height:26px;color:var(--color-primary);}
-.brand-text{font-family:var(--font-display);font-weight:700;font-size:var(--text-lg);}
-.brand-sub{font-size:var(--text-xs);color:var(--color-text-faint);border-left:1px solid var(--color-divider);padding-left:var(--space-3);margin-left:var(--space-1);}
-.topbar-actions{display:flex;align-items:center;gap:var(--space-2);}
-.icon-btn{width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-md);color:var(--color-text-muted);transition:background var(--transition-interactive);}
-.icon-btn:hover{background:var(--color-surface-offset);}
-#themeToggle .theme-icon-sun{display:none;}
-[data-theme="dark"] #themeToggle .theme-icon-sun{display:block;} [data-theme="dark"] #themeToggle .theme-icon-moon{display:none;}
-.icon-btn svg{width:18px;height:18px;}
-.external-link-btn{display:inline-flex;align-items:center;gap:var(--space-2);font-size:var(--text-sm);font-weight:500;padding:var(--space-2) var(--space-4);border-radius:var(--radius-md);background:var(--color-primary-highlight);color:var(--color-primary-hover);transition:all var(--transition-interactive);}
-.external-link-btn:hover{background:var(--color-primary);color:var(--color-text-inverse);}
-.external-link-btn svg{width:14px;height:14px;}
-
 /* Season dropdown menu in the topbar. Click a season button to reveal a small
    panel of curated external links. Closes on outside click or Escape. */
-.season-menu{position:relative;}
-.season-btn{display:inline-flex;align-items:center;gap:var(--space-2);font-size:var(--text-sm);font-weight:500;padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);background:var(--color-surface-offset);color:var(--color-text-muted);border:1px solid transparent;cursor:pointer;font-family:inherit;transition:all var(--transition-interactive);}
-.season-btn:hover{color:var(--color-text);border-color:var(--color-border);}
-.season-btn[aria-expanded="true"]{background:var(--color-primary-highlight);color:var(--color-primary-hover);border-color:transparent;}
-.season-btn .caret{width:10px;height:10px;transition:transform var(--transition-interactive);}
-.season-btn[aria-expanded="true"] .caret{transform:rotate(180deg);}
-.season-panel{position:absolute;top:calc(100% + 6px);right:0;min-width:230px;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:0 8px 24px rgba(0,0,0,0.18);padding:var(--space-2);z-index:40;display:none;}
-.season-panel[data-open="true"]{display:block;}
-.season-panel a{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm);color:var(--color-text);font-size:var(--text-sm);text-decoration:none;transition:background var(--transition-interactive);}
-.season-panel a:hover{background:var(--color-surface-offset);}
-.season-panel a svg{width:12px;height:12px;flex-shrink:0;color:var(--color-text-faint);}
-
+</style>
+<link rel="stylesheet" href="/assets/css/season-menu.css">
+<style>
 /* Civil twilight readout — sits inline in the topbar. Compact block with the
    time large and a subtle label. Links to timeanddate.com for the full page. */
 .twilight-info{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;padding:0 var(--space-3);border-right:1px solid var(--color-divider);text-decoration:none;color:inherit;transition:opacity var(--transition-interactive);}
@@ -138,149 +88,13 @@ button,input,select{font:inherit;color:inherit} button{cursor:pointer;background
 .river-info .river-label{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--color-text-faint);margin-top:2px;}
 .river-info.stale .river-value{color:var(--color-text-muted);}
 .river-info.error .river-value{color:var(--color-text-faint);}
-
-.sidebar{border-right:1px solid var(--color-divider);background:var(--color-surface);overflow-y:auto;display:flex;flex-direction:column;}
-.map-pane{position:relative;aspect-ratio:1/1;width:100%;border-bottom:1px solid var(--color-divider);flex-shrink:0;}
-#map{position:absolute;inset:0;}
-.map-toolbar{position:absolute;top:var(--space-3);right:var(--space-3);z-index:400;display:flex;gap:var(--space-2);}
-.map-toolbar .btn{background:var(--color-surface);box-shadow:var(--shadow-md);border:1px solid var(--color-border);}
-.map-toolbar .btn.active{background:var(--color-primary);color:var(--color-text-inverse);border-color:var(--color-primary);}
-.map-hint{position:absolute;bottom:var(--space-3);left:var(--space-3);z-index:400;background:var(--color-surface);padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);font-size:var(--text-xs);color:var(--color-text-muted);box-shadow:var(--shadow-sm);border:1px solid var(--color-border);display:none;}
-.map-hint.visible{display:block;}
-.sidebar-section{padding:var(--space-4);border-bottom:1px solid var(--color-divider);}
-.sidebar-section h2{font-size:var(--text-xs);text-transform:uppercase;letter-spacing:.06em;color:var(--color-text-muted);font-weight:600;margin-bottom:var(--space-3);}
-.station-list{display:flex;flex-direction:column;gap:var(--space-1);}
-.station-item{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2);border-radius:var(--radius-md);cursor:pointer;transition:background var(--transition-interactive);}
-.station-item:hover{background:var(--color-surface-offset);}
-.station-item.active{background:var(--color-primary-highlight);}
-.station-swatch{width:10px;height:10px;border-radius:50%;flex-shrink:0;border:1px solid oklch(0 0 0/0.15);}
-.station-info{flex:1;min-width:0;}
-.station-name{font-size:var(--text-sm);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.station-meta{font-size:var(--text-xs);color:var(--color-text-faint);}
-.station-check{width:16px;height:16px;border-radius:var(--radius-sm);border:1.5px solid var(--color-border);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all var(--transition-interactive);}
-.station-item.active .station-check{background:var(--color-primary);border-color:var(--color-primary);}
-.station-check svg{width:11px;height:11px;color:var(--color-text-inverse);opacity:0;transition:opacity var(--transition-interactive);}
-.station-item.active .station-check svg{opacity:1;}
-.btn{font-size:var(--text-sm);font-weight:500;padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);transition:all var(--transition-interactive);}
-.btn-ghost{color:var(--color-text-muted);background:var(--color-surface-offset);}
-.btn-ghost:hover{background:var(--color-surface-offset-2);}
-.btn-row{display:flex;gap:var(--space-2);margin-top:var(--space-3);}
-.btn-row .btn{flex:1;}
+</style>
+<link rel="stylesheet" href="/assets/css/layout.css">
+<style>
 .date-range-row{display:flex;gap:8px;margin-top:8px;}.date-field{display:flex;flex-direction:column;flex:1;gap:2px;}.date-field-label{font-size:var(--text-xs);color:var(--color-text-muted);font-family:'Courier Prime',monospace;}.date-field input[type=date]{background:var(--color-bg-elevated);color:var(--color-text);border:1px solid var(--color-border-primary);border-radius:4px;padding:4px 6px;font-family:'Courier Prime',monospace;font-size:var(--text-sm);}.date-field input[type=date]:focus{outline:none;border-color:var(--color-primary);}.range-chip-row{display:flex;gap:var(--space-2);flex-wrap:wrap;}
-.chip{font-size:var(--text-xs);padding:var(--space-1) var(--space-3);border-radius:var(--radius-full);background:var(--color-surface-offset);color:var(--color-text-muted);transition:all var(--transition-interactive);}
-.chip.active{background:var(--color-primary);color:var(--color-text-inverse);}
-.default-groups-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin:calc(-1 * var(--space-2)) 0 var(--space-3);font-size:var(--text-xs);color:var(--color-text-muted);min-height:1.6em;}
-.default-groups-btn{font-size:var(--text-xs);color:var(--color-primary);background:none;border:none;padding:2px 0;text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
-.default-groups-btn:hover{color:var(--color-text);}
-.slider-wrap{padding:var(--space-3) var(--space-1) 0;}
-input[type=range]{width:100%;accent-color:var(--color-primary);}
-.range-label{display:flex;justify-content:space-between;font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-1);}
-.elev-filter{margin-bottom:var(--space-3);}
-.elev-head{display:flex;justify-content:space-between;align-items:baseline;font-size:var(--text-xs);color:var(--color-text-muted);margin-bottom:var(--space-2);}
-.elev-head .mono{color:var(--color-text);font-weight:600;}
-.dual-range{position:relative;height:26px;margin:var(--space-1) 0 var(--space-1);}
-.dual-range .track{position:absolute;top:11px;left:0;right:0;height:4px;border-radius:2px;background:var(--color-surface-offset-2,rgba(128,128,128,.25));}
-.dual-range .track-fill{position:absolute;top:11px;height:4px;border-radius:2px;background:var(--color-primary);}
-.dual-range input[type=range]{position:absolute;top:0;left:0;width:100%;margin:0;height:26px;background:none;pointer-events:none;-webkit-appearance:none;appearance:none;}
-.dual-range input[type=range]::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;appearance:none;width:15px;height:15px;border-radius:50%;background:var(--color-primary);border:2px solid var(--color-surface,#fff);box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:pointer;}
-.dual-range input[type=range]::-moz-range-thumb{pointer-events:auto;width:15px;height:15px;border-radius:50%;background:var(--color-primary);border:2px solid var(--color-surface,#fff);box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:pointer;}
-.dual-range input[type=range]::-moz-range-track{background:none;}
-.elev-band-row{display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-2);}
-
-.main{display:flex;flex-direction:column;overflow-y:auto;}
-.charts-pane{padding-bottom:var(--space-16);}
-.empty-state{display:flex;flex-direction:column;align-items:center;text-align:center;padding:var(--space-16) var(--space-8);color:var(--color-text-muted);}
-.empty-state h3{color:var(--color-text);margin-bottom:var(--space-2);font-family:var(--font-display);}
-.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:var(--space-3);padding:var(--space-5) var(--space-5) 0;}
-.kpi{background:var(--color-surface-offset);border-radius:var(--radius-md);padding:var(--space-3);}
-.kpi-pair{grid-column:span 2;border:1px solid var(--color-border);padding:var(--space-2) var(--space-3) var(--space-3);}
-.kpi-pair-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--color-text-muted);margin-bottom:var(--space-2);padding-bottom:var(--space-1);border-bottom:1px dashed var(--color-border);}
-.kpi-pair-body{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3);}
-.kpi-pair-item{padding-left:var(--space-3);min-width:0;}
-.kpi-label{font-size:var(--text-xs);color:var(--color-text-muted);margin-bottom:var(--space-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.kpi-value{font-family:var(--font-mono);font-size:var(--text-xl);font-weight:700;letter-spacing:-0.02em;}
-.kpi-value .unit{font-size:var(--text-xs);color:var(--color-text-faint);font-weight:400;margin-left:2px;}
-.kpi-stats{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2);margin-top:var(--space-2);font-family:var(--font-mono);font-size:var(--text-sm);font-weight:500;}
-.kpi-stat{display:flex;flex-direction:column;gap:1px;min-width:0;}
-.kpi-stat-label{font-family:var(--font-body);color:var(--color-text-muted);font-size:10px;text-transform:uppercase;letter-spacing:.04em;}
-.kpi-stat-value{font-weight:700;color:var(--color-text);}
-.freshness{font-family:var(--font-mono);font-size:var(--text-xs);font-weight:500;margin-top:3px;}
-.fresh-ok{color:#146c2e;}
-.fresh-stale{color:#a81f24;}
-.fresh-unknown{color:var(--color-text-muted);}
-[data-theme="dark"] .fresh-ok{color:#7fd396;}
-[data-theme="dark"] .fresh-stale{color:#ff8a8a;}
-@media (prefers-color-scheme: dark){:root:not([data-theme]) .fresh-ok{color:#7fd396;} :root:not([data-theme]) .fresh-stale{color:#ff8a8a;}}
-td.fresh-ok,td.fresh-stale,td.fresh-unknown{font-family:var(--font-mono);font-weight:700;}
-
-.panel{background:var(--color-surface);border:1px solid var(--color-divider);border-radius:var(--radius-lg);padding:var(--space-4);box-shadow:var(--shadow-sm);position:relative;min-width:260px;min-height:220px;}
-.panel-header{margin-bottom:var(--space-3);display:flex;justify-content:space-between;align-items:flex-start;gap:var(--space-3);}
-.panel-title{font-family:var(--font-display);font-size:var(--text-base);font-weight:600;}
-.panel-title-sub{font-size:var(--text-xs);color:var(--color-text-faint);margin-top:2px;}
-/* Temperature inversion warning at the top of the 24h station summary. Amber, as in the AI summary. */
-.inversion-note{margin:var(--space-2) 0;padding:var(--space-2) var(--space-3);border-left:3px solid var(--color-warning);border-radius:4px;background:color-mix(in srgb,var(--color-warning) 12%,transparent);font-size:var(--text-sm);line-height:1.45;}
-.inversion-note[hidden]{display:none;}
-.inversion-note strong{font-weight:600;font-variant-numeric:tabular-nums;font-feature-settings:'tnum' 1;}
-.chart-box{position:relative;height:280px;}
-.chart-box.tall{height:320px;}
-.panel-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-5);padding:0 var(--space-5);}
-.per-station-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:var(--space-4);padding:0 var(--space-5);}
-.legend-row{display:flex;gap:var(--space-3);flex-wrap:wrap;margin-top:var(--space-3);}
-.legend-item{display:flex;align-items:center;gap:var(--space-1);font-size:var(--text-xs);color:var(--color-text-muted);}
-.legend-dot{width:8px;height:8px;border-radius:50%;}
-.small-select{padding:0.4rem 0.6rem;border-radius:var(--radius-sm);border:1px solid var(--color-border);background:var(--color-surface-2);}
-.hl-table{width:100%;border-collapse:collapse;font-size:var(--text-sm);}
-.hl-table th{text-align:left;font-size:var(--text-xs);color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em;padding:var(--space-2) var(--space-2);border-bottom:1px solid var(--color-divider);}
-.hl-table td{padding:var(--space-2) var(--space-2);border-bottom:1px solid var(--color-divider);font-family:var(--font-mono);font-size:var(--text-sm);letter-spacing:-0.01em;white-space:nowrap;}
-.hl-table tr:last-child td{border-bottom:none;}
-.calc-legend{border-top:1px solid var(--color-divider);margin-top:var(--space-3);padding-top:var(--space-3);font-size:var(--text-sm);}
-.calc-legend>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:var(--space-2);color:var(--color-text-muted);font-weight:600;}
-.calc-legend>summary::-webkit-details-marker{display:none;}
-.calc-legend>summary::marker{content:'';}
-.calc-legend-caret{display:inline-block;transition:transform .15s;}
-.calc-legend[open] .calc-legend-caret{transform:rotate(90deg);}
-.calc-legend-note{margin:var(--space-3) 0 0;color:var(--color-text-muted);font-style:italic;}
-.calc-legend dl{margin:var(--space-3) 0 0;display:grid;grid-template-columns:max-content 1fr;gap:var(--space-2) var(--space-4);}
-.calc-legend dt{font-weight:600;white-space:nowrap;}
-.calc-legend dd{margin:0;color:var(--color-text-muted);line-height:1.5;}
-@media (max-width:600px){.calc-legend dl{grid-template-columns:1fr;}.calc-legend dd{margin-bottom:var(--space-2);}}
-/* Last updated + elevation sit tight to the left; high / low / latest get the space and weight. */
-.hl-table th.hl-compact,.hl-table td.hl-compact{font-size:var(--text-xs);white-space:nowrap;padding-right:var(--space-1);}
-.hl-table th.hl-focus{color:var(--color-text);font-weight:700;}
-.hl-table td:first-child{white-space:nowrap;}
-.hl-table td.hl-focus{font-size:var(--text-base);font-weight:700;}
-.station-card{background:var(--color-surface-offset);border:1px solid var(--color-divider);border-radius:var(--radius-md);padding:var(--space-3);position:relative;min-height:200px;}
-.station-card-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:var(--space-2);margin-bottom:var(--space-2);}
-.station-card-head>div:first-child{flex:1 1 60%;min-width:0;}
-.station-card-head .small-select{flex:0 0 auto;max-width:100%;}
-.station-card-title{font-weight:600;font-size:var(--text-sm);overflow-wrap:anywhere;}
-.station-card-meta{font-size:var(--text-xs);color:var(--color-text-faint);}
-
-/* Resize handle for panels */
-/* Click-to-enlarge overlay for per-station snow / HW cards */
-.snow-modal{position:fixed;inset:0;background:oklch(0 0 0 / 0.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:9999;display:none;align-items:center;justify-content:center;padding:var(--space-5);}
-.snow-modal.open{display:flex;}
-.snow-modal-panel{background:var(--color-surface);color:var(--color-text);border:1px solid var(--color-divider);border-radius:var(--radius-md);box-shadow:var(--shadow-lg);width:min(1100px,96vw);height:min(760px,90vh);display:flex;flex-direction:column;overflow:hidden;}
-.snow-modal-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-4) var(--space-5);border-bottom:1px solid var(--color-divider);}
-.snow-modal-title{font-weight:600;font-size:var(--text-md);}
-.snow-modal-sub{font-size:var(--text-xs);color:var(--color-text-faint);margin-top:2px;}
-.snow-modal-controls{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;justify-content:flex-end;}
-.snow-modal-close{background:transparent;border:1px solid var(--color-divider);color:var(--color-text);border-radius:var(--radius-sm);padding:6px 10px;cursor:pointer;font:inherit;}
-.snow-modal-close:hover{border-color:var(--color-primary);color:var(--color-primary);}
-.snow-modal-body{flex:1;position:relative;padding:var(--space-4);min-height:0;}
-.snow-modal-body canvas{width:100% !important;height:100% !important;}
-.station-card .chart-box{cursor:zoom-in;}
-.enlarge-chip{position:absolute;top:6px;right:6px;background:oklch(0 0 0 / 0.35);color:#fff;border:none;border-radius:var(--radius-sm);padding:3px 6px;font-size:10px;line-height:1;cursor:pointer;opacity:0;transition:opacity var(--transition-interactive);pointer-events:none;}
-.station-card .chart-box:hover .enlarge-chip{opacity:1;pointer-events:auto;}
-@media (max-width: 768px){.enlarge-chip{opacity:1;pointer-events:auto;}}
-.resize-handle{position:absolute;right:2px;bottom:2px;width:16px;height:16px;cursor:nwse-resize;z-index:10;color:var(--color-text-faint);opacity:0.5;transition:opacity var(--transition-interactive);}
-.resize-handle:hover{opacity:1;color:var(--color-primary);}
-.resize-handle svg{width:100%;height:100%;}
-
-@media (max-width: 900px){.app{grid-template-columns:1fr;grid-template-rows:56px auto 1fr}.sidebar{grid-column:1;max-height:70vh}.map-pane{aspect-ratio:16/9;}.main{grid-column:1}.panel-grid,.per-station-grid{grid-template-columns:1fr}}
-
-/* ---- Mobile ---- */
-.mobile-tabs{display:none;}
+</style>
+<link rel="stylesheet" href="/assets/css/components.css">
+<style>
 @media (max-width: 768px){
   .app{grid-template-columns:1fr;grid-template-rows:52px 1fr;height:100dvh;}
   .topbar{grid-column:1;padding:0 var(--space-3);}
@@ -562,28 +376,12 @@ td.fresh-ok,td.fresh-stale,td.fresh-unknown{font-family:var(--font-mono);font-we
 @media (prefers-color-scheme: dark){:root:not([data-theme]) .feed-status-banner{background:#3a2c12;color:#f1d39a;border-bottom-color:#7a5a1e;}}
 </style>
 <script src="/assets/feed-status.js" defer></script>
-<style id="ui-cleanup">
-/* UI cleanup (site audit, 2026-12-19): readability, keyboard focus and phone header. Layout and flow unchanged. */
-.kpi-pair-title,.kpi-stat-label{font-size:11px;}
-.twilight-info .twilight-label,.river-info .river-label,.ai-chat-panel-foot{font-size:10px;}
-.hn-gauge-flag{font-size:11px;}
-.station-name .mono{font-size:10px!important;}
-.station-item:focus-visible{outline:2px solid var(--color-primary);outline-offset:-2px;}
-.season-icon{display:none;width:16px;height:16px;}
-@media (max-width: 768px){
-  .brand{min-width:0;}
-  .brand-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .season-icon{display:block;}
-  .season-btn .caret{display:none;}
-  .main{padding-bottom:136px;}
-  .mtab-badge{font-size:10px;}
-}
-</style>
+<link rel="stylesheet" href="/assets/css/ui.css">
 </head>
 <body>
 <div class="app">
 <header class="topbar">
-<div class="brand"><svg class="brand-mark" viewBox="0 0 32 32" fill="none"><path d="M2 24L10 10L14 16L19 6L30 24H2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="8" r="2.4" fill="currentColor"/></svg><span class="brand-text">Rockies Weather Explorer</span><span class="brand-sub">Banff · Yoho · Kootenay</span></div>
+<div class="brand"><svg class="brand-mark" viewBox="0 0 32 32" fill="none"><path d="M2 24L10 10L14 16L19 6L30 24H2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="8" r="2.4" fill="currentColor"/></svg><span class="brand-text">Rockies Weather<span class="brand-text-tail"> Explorer</span></span><span class="brand-sub">Banff · Yoho · Kootenay</span></div>
 <div class="topbar-actions">
 <div class="ai-chat" id="aiChat">
   <form class="ai-chat-form" id="aiChatForm" autocomplete="off">
@@ -637,7 +435,7 @@ td.fresh-ok,td.fresh-stale,td.fresh-unknown{font-family:var(--font-mono);font-we
   </div>
   <div class="sidebar-section"><h2>Main time range</h2><div class="range-controls"><div class="range-chip-row" id="presetChips"><button class="chip" data-hours="6">6h</button><button class="chip" data-hours="24">1d</button><button class="chip" data-hours="36">36h</button><button class="chip" data-hours="48">48h</button><button class="chip active" data-hours="72">72h</button><button class="chip" data-hours="96">96h</button><button class="chip" data-hours="168">7d</button><button class="chip" data-hours="240">10d</button><button class="chip" data-hours="480">20d</button><button class="chip" data-hours="720">30d</button><button class="chip" data-hours="1440">60d</button><button class="chip" data-hours="2160">90d</button><button class="chip" data-hours="4320">180d</button><button class="chip" data-hours="8640">360d</button><button class="chip" data-hours="87600" title="Full archived history for the selected stations">All</button></div><div class="date-range-row"><label class="date-field"><span class="date-field-label">From</span><input type="date" id="fromDate"></label><label class="date-field"><span class="date-field-label">To</span><input type="date" id="toDate"></label></div><div class="range-label"><span id="hoursLabel">Last 72 hours</span><span class="mono">Or pick From/To dates (MT)</span></div></div></div>
   <div class="sidebar-section"><h2>Stations (<span id="stationCountLabel">16</span>)</h2><div class="range-chip-row" style="margin-bottom:var(--space-3);"><button class="chip group-chip active" data-group="1">Group 1 · Banff VS</button><button class="chip group-chip" data-group="2">Group 2 · Banff Fire</button><button class="chip group-chip" data-group="3">Group 3 · Jasper VS</button><button class="chip group-chip" data-group="4">Group 4 · Jasper Fire</button><button class="chip group-chip" data-group="5">Group 5 · Waterton</button><button class="chip group-chip" data-group="6">Group 6 · Kananaskis</button></div><div class="default-groups-row" id="defaultGroupsRow"></div><div class="elev-filter"><div class="elev-head"><span>Elevation band</span><span class="mono" id="elevRangeLabel">1289–2930 m</span></div><div class="dual-range" id="elevDualRange"><div class="track"></div><div class="track-fill" id="elevTrackFill"></div><input type="range" id="elevMin" aria-label="Minimum station elevation"><input type="range" id="elevMax" aria-label="Maximum station elevation"></div><div class="elev-band-row" id="elevBandRow"></div></div><div class="station-list" id="stationList"></div><div class="btn-row"><button class="btn btn-ghost" id="selectAllBtn">Select all</button><button class="btn btn-ghost" id="clearBtn">Clear</button></div></div>
-  <div class="sidebar-section" style="border-bottom:none;flex:1;"><h2>About</h2><p style="font-size:var(--text-xs);color:var(--color-text-muted);line-height:1.6;">Select stations from the list, click map markers, or lasso-select several. The main trend and wind graphs follow the main time range; the snow depth cards below have their own controls and open on 24 hours. Drag a panel's bottom-right corner to resize it. Readings come from the stations' GOES satellite feed (NOAA), with FTS360 and Avalanche Canada as backups; the Kananaskis stations come from Avalanche Canada. Group 1 is Banff Visitor Safety, Group 2 Banff Fire, Group 3 Jasper Visitor Safety, Group 4 Jasper Fire, Group 5 Waterton and Group 6 Kananaskis. Only Group 1 is selected on load unless you turn on other groups and tap "Make these groups my default" (remembered on this device). A green dot beside a station means its observations loaded; amber means they could not be loaded. All times are Alberta clock time (MT, UTC−6). Stations above 2200 m are emphasized in wind views by default. See the <a href="https://playground.dx.dev.avalanche.ca/meteograms" target="_blank" rel="noopener noreferrer" style="color:var(--color-primary);">Avid forecast meteograms</a> for the official forecast.</p></div>
+  <div class="sidebar-section about-section"><h2>About</h2><p class="about-text">Select stations from the list, click map markers, or lasso-select several. The main trend and wind graphs follow the main time range; the snow depth cards below have their own controls and open on 24 hours. Drag a panel's bottom-right corner to resize it. Readings come from the stations' GOES satellite feed (NOAA), with FTS360 and Avalanche Canada as backups; the Kananaskis stations come from Avalanche Canada. Group 1 is Banff Visitor Safety, Group 2 Banff Fire, Group 3 Jasper Visitor Safety, Group 4 Jasper Fire, Group 5 Waterton and Group 6 Kananaskis. Only Group 1 is selected on load unless you turn on other groups and tap "Make these groups my default" (remembered on this device). A green dot beside a station means its observations loaded; amber means they could not be loaded. All times are Alberta clock time (MT, UTC−6). Stations above 2200 m are emphasized in wind views by default. See the <a href="https://playground.dx.dev.avalanche.ca/meteograms" target="_blank" rel="noopener noreferrer">Avid forecast meteograms</a> for the official forecast.</p></div>
 </aside>
 <main class="main">
   <div class="charts-pane">
@@ -912,10 +710,10 @@ function renderStationList(){
     const div=document.createElement('div');
     div.className='station-item'+(active?' active':'');
     const status=FTS_LIVE_STATUS[s.stationId];
-    const liveDot=status==='live'?'<span title="Archive observations loaded" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--color-success);margin-right:4px;"></span>':status==='error'?'<span title="Archive observations unavailable" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--color-warning);margin-right:4px;"></span>':'';
-    const noFeedTag=s.noFeed?'<span class="mono" title="Not published to FTS360 agency 450 — no data source yet" style="font-size:9px;color:var(--color-warning);border:1px solid var(--color-warning);border-radius:var(--radius-sm);padding:1px 4px;margin-left:2px;vertical-align:1px;">no feed</span>':'';
-    const provTag=(s.provisional&&!s.noFeed)?'<span class="mono" title="Position and elevation are provisional — please confirm" style="font-size:9px;color:var(--color-text-faint);border:1px dashed var(--color-border);border-radius:var(--radius-sm);padding:1px 4px;margin-left:2px;vertical-align:1px;">prov</span>':'';
-    const badge=`${liveDot}<span class="mono" style="font-size:9px;color:var(--color-text-faint);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:1px 4px;margin-left:2px;vertical-align:1px;">G${s.group}</span>${noFeedTag}${provTag}`;
+    const liveDot=status==='live'?'<span class="live-dot ok" title="Archive observations loaded"></span>':status==='error'?'<span class="live-dot warn" title="Archive observations unavailable"></span>':'';
+    const noFeedTag=s.noFeed?'<span class="mono st-badge st-badge-warn" title="Not published to FTS360 agency 450 — no data source yet">no feed</span>':'';
+    const provTag=(s.provisional&&!s.noFeed)?'<span class="mono st-badge st-badge-prov" title="Position and elevation are provisional — please confirm">prov</span>':'';
+    const badge=`${liveDot}<span class="mono st-badge">G${s.group}</span>${noFeedTag}${provTag}`;
     div.innerHTML=`<span class="station-swatch" style="background:${s.color}"></span><span class="station-info"><div class="station-name">${s.name}${badge}</div><div class="station-meta">${s.park} · ${s.elevation} m</div></span><span class="station-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span>`;
     div.tabIndex=0; div.setAttribute('role','button'); div.setAttribute('aria-pressed',active?'true':'false');
     div.addEventListener('click',()=>toggleStation(s.stationId));
