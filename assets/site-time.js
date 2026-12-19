@@ -6,15 +6,19 @@
    Chart.js time axes: the date adapter is wrapped so tick labels and tick boundaries (hour, midnight,
    day) fall on the site clock rather than the viewer's. */
 (function () {
-  const ZONE = 'Etc/GMT+6'; // POSIX sign: GMT+6 means UTC-6
-  const SITE_OFFSET_MIN = -360;
+  /* A page can set window.SITE_CLOCK = {zone, offsetMin, label} before loading this file: the Japan page
+     (/japan/) uses Japan time, {zone: 'Etc/GMT-9', offsetMin: 540, label: 'JST'}. */
+  const cfg = window.SITE_CLOCK || {};
+  const ZONE = cfg.zone || 'Etc/GMT+6'; // POSIX sign: GMT+6 means UTC-6
+  const SITE_OFFSET_MIN = Number.isFinite(cfg.offsetMin) ? cfg.offsetMin : -360;
+  const LABEL = cfg.label || 'MT';
 
   function format(ms, opts) {
     const d = new Date(ms);
     if (!Number.isFinite(d.getTime())) return '';
     return d.toLocaleString('en-CA', Object.assign({}, opts, {timeZone: ZONE}));
   }
-  window.siteTime = {ZONE, format};
+  window.siteTime = {ZONE, OFFSET_MIN: SITE_OFFSET_MIN, LABEL, format};
 
   if (!window.Chart || !Chart._adapters || !Chart._adapters._date) return;
   /* The date-fns adapter works in the viewer's zone. The site clock is a fixed offset, so calendar maths

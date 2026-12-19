@@ -4,7 +4,8 @@
    ?groups=3,4 opens with those groups instead, without changing the saved default.
    With nothing saved and no link, the page opens on Group 1 as before. */
 (function (root) {
-  const KEY = 'wx-default-groups';
+  /* A page with its own groups (the Japan page) sets window.WX_DEFAULT_GROUPS_KEY so its choice is kept apart. */
+  const KEY = root.WX_DEFAULT_GROUPS_KEY || 'wx-default-groups';
   const FALLBACK = [1];
 
   /* "3,4" -> [3,4], keeping only known groups, in order, without repeats. */
