@@ -110,7 +110,7 @@
       msg.textContent = "Sending…";
       var body = new URLSearchParams({
         "form-name": "app-feedback", app: APP, subject: "App feedback: " + APP,
-        topic: topic.value, suggestion: "[" + topic.value + "] " + s, name: name.value.trim(), page: location.pathname, "bot-field": ""
+        topic: topic.value, suggestion: "[" + topic.value + "] " + s, name: name.value.trim(), page: location.pathname + location.hash, "bot-field": ""
       });
       fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body.toString() })
         .then(function (r) {
