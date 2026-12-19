@@ -368,6 +368,7 @@
 <link rel="stylesheet" href="/assets/hourly-table.css">
 <link rel="stylesheet" href="/assets/data-kind.css">
 <script src="/assets/legend-toggle.js"></script>
+<script src="/assets/wind-rose.js"></script>
 <script defer src="https://banff-app-portal.netlify.app/t.js" data-app="rockiesweatherdataexplorer"></script>
 <style>
 .feed-status-banner{background:#fff3d6;color:#5a3d00;border-bottom:1px solid #e2b85a;padding:8px 16px;font-size:0.875rem;line-height:1.4;text-align:center;}
@@ -1490,139 +1491,15 @@ const TAGGED_TREND_METRICS=new Set(['snowHeight','precipTotal','hnCum']);
 function setTrendKind(m){const el=document.getElementById('trendKind'); if(el) el.innerHTML=TAGGED_TREND_METRICS.has(m)?dkTag(metricDataKind(m)):'';}
 function renderTrend(ids){chooseOpeningMetric(ids); setTrendKind(metric); if(metric==='precipTotal'||metric==='hnCum') ids=ids.filter(id=>!SUMMARY_PRECIP_EXCLUDED_IDS.has(id)); if(metric==='hnCum'){renderTrendHnCum(ids,axisBounds(),hours);return;} if(metric==='selectedAvg'){renderTrendAverage(ids,axisBounds(),hours);return;} const meta=METRIC_META[metric]; const bounds=axisBounds(); let earliestData=null; const datasets=ids.map(id=>{const s=STATIONS.find(x=>x.stationId===id); let raw; if(metric==='precipTotal'){raw=precipAccumSeries(windowedData(id)).map(d=>({measurementDateTime:d.measurementDateTime, precipTotal:d.hw}));} else {raw=windowedData(id).filter(d=>d[metric]!==undefined&&d[metric]!==null); if(metric==='snowHeight') raw=filterSnowSpikes(raw.filter(d=>Number.isFinite(numOf(d.snowHeight))),'snowHeight');} if(raw.length){const t=new Date(raw[0].measurementDateTime).getTime(); if(earliestData===null||t<earliestData) earliestData=t;} const data=raw.map(d=>({x:new Date(d.measurementDateTime),y:d[metric]})); return {label:s.name,data,borderColor:s.color,backgroundColor:s.color+'22',borderWidth:2,pointRadius:0,tension:.25,fill:false};}); const coverageMs=earliestData!==null?(bounds.max.getTime()-earliestData):0; const coverageHrs=coverageMs/3600000; const windowLabel=document.getElementById('hoursLabel').textContent.toLowerCase(); let subText=`Hourly observations · ${windowLabel} window`; if(earliestData!==null && coverageHrs < hours-1){subText += ` · only ${coverageHrs<24?Math.round(coverageHrs)+'h':Math.round(coverageHrs/24)+'d'} of data available in this range`;} else if(earliestData===null){subText += ' · no data available in this range';} document.getElementById('trendTitle').textContent=meta.label+' Trend'; document.getElementById('trendSub').textContent=subText; const c=chartTextColors(); if(trendChart)trendChart.destroy(); const yOpts=(metric==='snowHeight'||metric==='precipTotal')?{beginAtZero:true,min:0}:{}; const unit=timeUnitFor(hours); trendChart=new Chart(document.getElementById('trendChart'),{type:'line',data:{datasets},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:false},plugins:{legend:{display:false}},scales:{x:{type:'time',min:bounds.min,max:bounds.max,time:{unit},ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid}},y:Object.assign({position:'right',ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid}},yOpts)}}}); document.getElementById('trendLegend').innerHTML=ids.map(id=>{const s=STATIONS.find(x=>x.stationId===id); return `<span class="legend-item"><span class="legend-dot" style="background:${s.color}"></span>${s.name}</span>`}).join(''); bindLegendToggles(trendChart,[...document.getElementById('trendLegend').children],ids,'trend-stations');}
 function windFocusIds(ids){const hi=ids.filter(id=>WIND_DEFAULT_IDS.has(id)); return hi.length?hi:ids;}
-/* Wind speed classes per CAA OGRS 2016 (Observation Guidelines and Recording
-   Standards for Weather, Snowpack and Avalanches), section 1.4.17 Wind speed.
-   Calm 0 · Light 1-25 · Moderate 26-40 · Strong 41-60 · Extreme >60 km/h */
-const OGRS_WIND_CLASSES=[
-  {code:'C',label:'Calm (0)',            max:0,        color:'rgb(148,163,184)', border:'rgb(120,134,152)'},
-  {code:'L',label:'Light (1–25)',        max:25,       color:'rgb(56,142,86)',   border:'rgb(31,110,60)'},
-  {code:'M',label:'Moderate (26–40)',    max:40,       color:'rgb(240,180,50)',  border:'rgb(190,135,20)'},
-  {code:'S',label:'Strong (41–60)',      max:60,       color:'rgb(200,60,140)',  border:'rgb(155,35,105)'},
-  {code:'X',label:'Extreme (>60)',       max:Infinity, color:'rgb(178,34,52)',   border:'rgb(138,20,36)'}
-];
-function ogrsWindClass(speed){
-  if(!Number.isFinite(speed)) return null;
-  return OGRS_WIND_CLASSES.find(c=>speed<=c.max)||OGRS_WIND_CLASSES[OGRS_WIND_CLASSES.length-1];
-}
-function buildWindRoseDatasets(ids){ids=windFocusIds(ids);const dirs=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']; const bins=OGRS_WIND_CLASSES; const counts=dirs.map(()=>bins.map(()=>0)); ids.forEach(id=>windowedData(id).forEach(d=>{if(d.windDirAvg==null||d.windSpeedAvg==null)return; const idx=Math.floor((((d.windDirAvg%360)+11.25)%360)/22.5); const binIdx=bins.findIndex(b=>d.windSpeedAvg<=b.max); counts[idx][binIdx<0?bins.length-1:binIdx]++;})); return {dirs,bins,counts};}
+/* Wind rose and OGRS wind classes: assets/wind-rose.js (shared with /long-term/). */
+const OGRS_WIND_CLASSES=window.WindRose.CLASSES;
+const ogrsWindClass=window.WindRose.classFor;
+function buildWindRoseDatasets(ids){ids=windFocusIds(ids); const recs=[]; ids.forEach(id=>windowedData(id).forEach(d=>recs.push(d))); return window.WindRose.count(recs,'windDirAvg','windSpeedAvg');}
 function renderWindRose(ids){
   const canvas=document.getElementById('windRoseChart');
-  const container=canvas.parentElement;
-  // Destroy any existing Chart.js instance on this canvas
   if(windRoseChart){try{windRoseChart.destroy();}catch(e){}windRoseChart=null;}
-  // Clean up any prior resize observer we attached
   if(canvas._windRoseCleanup){canvas._windRoseCleanup();canvas._windRoseCleanup=null;}
-  const built=buildWindRoseDatasets(ids);
-  const total=built.counts.flat().reduce((a,b)=>a+b,0);
-  const c=chartTextColors();
-
-  function draw(){
-    const rect=container.getBoundingClientRect();
-    const dpr=window.devicePixelRatio||1;
-    const W=rect.width, H=rect.height;
-    canvas.width=W*dpr; canvas.height=H*dpr;
-    canvas.style.width=W+'px'; canvas.style.height=H+'px';
-    const ctx=canvas.getContext('2d');
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-    ctx.clearRect(0,0,W,H);
-    if(!total){
-      ctx.fillStyle=c.text; ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.font="12px 'Work Sans', sans-serif";
-      ctx.fillText('No wind data', W/2, H/2);
-      return;
-    }
-    const legendH=44;
-    const chartH=Math.max(60, H-legendH);
-    const cx=W/2, cy=chartH/2;
-    const R=Math.max(20, Math.min(W, chartH)/2 - 24);
-
-    // Find the maximum stacked total across all directions (radius = R at max stack)
-    const dirTotals=built.dirs.map((_,di)=>built.counts[di].reduce((a,b)=>a+b,0));
-    const maxTotal=Math.max(1, ...dirTotals);
-
-    // Grid rings + tick labels
-    const rings=4;
-    ctx.strokeStyle=c.grid; ctx.lineWidth=0.5; ctx.fillStyle=c.text;
-    ctx.textAlign='left'; ctx.textBaseline='middle';
-    ctx.font="9px 'Work Sans', sans-serif";
-    for(let k=1;k<=rings;k++){
-      const rr=R*k/rings;
-      ctx.beginPath(); ctx.arc(cx,cy,rr,0,Math.PI*2); ctx.stroke();
-    }
-
-    // Sector width
-    const sectorAngle=(Math.PI*2)/built.dirs.length; // 22.5°
-    // Each sector centered on its compass direction. N = up = -PI/2 in canvas coords.
-    // dir 0 = N (up), dir 4 = E (right), etc. Angle = -PI/2 + di*sectorAngle.
-    for(let di=0;di<built.dirs.length;di++){
-      const centerAngle=-Math.PI/2 + di*sectorAngle;
-      const a0=centerAngle - sectorAngle/2;
-      const a1=centerAngle + sectorAngle/2;
-      // Stack bands from center outward
-      let innerR=0;
-      for(let bi=0;bi<built.bins.length;bi++){
-        const count=built.counts[di][bi];
-        if(count<=0){continue;}
-        const bandHeight=(count/maxTotal)*R;
-        const outerR=innerR+bandHeight;
-        ctx.beginPath();
-        ctx.arc(cx,cy,outerR,a0,a1);
-        ctx.arc(cx,cy,innerR,a1,a0,true);
-        ctx.closePath();
-        ctx.fillStyle=built.bins[bi].color;
-        ctx.fill();
-        ctx.strokeStyle=built.bins[bi].border;
-        ctx.lineWidth=0.6;
-        ctx.stroke();
-        innerR=outerR;
-      }
-    }
-
-    // Cardinal + intercardinal labels
-    ctx.fillStyle=c.text; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.font="10px 'Work Sans', sans-serif";
-    const labelR=R+12;
-    for(let di=0;di<built.dirs.length;di++){
-      // Only draw labels for the 8 main directions to reduce clutter
-      if(di%2!==0){continue;}
-      const centerAngle=-Math.PI/2 + di*sectorAngle;
-      const lx=cx+Math.cos(centerAngle)*labelR;
-      const ly=cy+Math.sin(centerAngle)*labelR;
-      ctx.fillText(built.dirs[di], lx, ly);
-    }
-
-    // Legend at bottom
-    ctx.textAlign='left'; ctx.textBaseline='middle';
-    ctx.font="10px 'Work Sans', sans-serif";
-    const legendY=chartH+legendH/2;
-    // Measure total legend width and center it
-    let totalW=0;
-    const gap=14, sw=12, tp=5;
-    const widths=built.bins.map(b=>{const w=ctx.measureText(b.label).width; return sw+tp+w;});
-    totalW=widths.reduce((a,b)=>a+b,0)+gap*(built.bins.length-1);
-    const rows=[[]]; let rowW=0;
-    widths.forEach((w,bi)=>{const add=(rows[rows.length-1].length?gap:0)+w; if(rows[rows.length-1].length && rowW+add>W-8){rows.push([bi]); rowW=w;} else {rows[rows.length-1].push(bi); rowW+=add;}});
-    const rowH=16, top=legendY-((rows.length-1)*rowH)/2;
-    rows.forEach((row,ri)=>{
-      const rw=row.reduce((a,bi)=>a+widths[bi],0)+gap*(row.length-1);
-      let x=Math.max(4,(W-rw)/2); const y=top+ri*rowH;
-      row.forEach(bi=>{
-        const bin=built.bins[bi];
-        ctx.fillStyle=bin.color;
-        ctx.fillRect(x, y-6, sw, 12);
-        ctx.strokeStyle=bin.border; ctx.lineWidth=0.6;
-        ctx.strokeRect(x, y-6, sw, 12);
-        ctx.fillStyle=c.text;
-        ctx.fillText(bin.label, x+sw+tp, y);
-        x+=widths[bi]+gap;
-      });
-    });
-  }
-
-  draw();
-  const ro=new ResizeObserver(()=>draw());
-  ro.observe(container);
-  canvas._windRoseCleanup=()=>ro.disconnect();
+  canvas._windRoseCleanup=window.WindRose.render(canvas,buildWindRoseDatasets(ids),chartTextColors());
 }
 /* Wind-direction arrows on the average-wind chart: one arrow per station every 4 h (Alberta-time hours
    0,4,8,...), pointing the way the wind blows toward (reported direction + 180°). Longer ranges

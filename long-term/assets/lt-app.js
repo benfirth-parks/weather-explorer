@@ -7,6 +7,7 @@
    to the range before, Reset to the tab's default. Ranges up to 370 days load hourly data, longer
    ones the daily summaries; the graphs smooth by range width (lt-qc.js resolutionFor). */
 import { PAIRS, pairById } from "./lt-pairs.js";
+import { STATION_COLOURS, STATION_NAMES } from "./lt-colours.js";
 import { seasonStartMs, seasonOf, HOUR_MS, SITE_OFFSET_MS } from "./lt-qc.js";
 import {
   renderSeasonTimeGraph, renderSeasonDataTable, renderPrecipFocus, renderWindRose,
@@ -87,33 +88,51 @@ function writeHash() {
   history.replaceState(null, "", "#" + h.toString());
 }
 
+const TAB_GROUPS = [["Historic", ["hx-hs", "hx-hs-stack", "hx-temp-stack", "hx-timegraph", "hx-datatable"]],
+  ["This season", ["season-timegraph", "season-datatable", "precip-focus", "wind-rose"]]];
 function drawControls() {
   const g = groupOf(), r = range();
   $("ltTabs").innerHTML = "";
-  for (const t of TABS) {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "lt-tab"; b.setAttribute("role", "tab");
-    b.setAttribute("aria-selected", String(t.id === state.tab));
-    b.textContent = t.label;
-    b.addEventListener("click", () => { state.tab = t.id; ensureRange(groupOf()); update(); });
-    $("ltTabs").appendChild(b);
+  for (const [groupLabel, ids] of TAB_GROUPS) {
+    const h = document.createElement("div"); h.className = "lt-tab-group"; h.textContent = groupLabel;
+    $("ltTabs").appendChild(h);
+    for (const id of ids) {
+      const t = TABS.find((x) => x.id === id);
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "lt-tab"; b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", String(t.id === state.tab));
+      b.textContent = t.label;
+      b.addEventListener("click", () => { state.tab = t.id; ensureRange(groupOf()); update(); });
+      $("ltTabs").appendChild(b);
+    }
   }
-  const sel = $("ltPair");
-  if (!sel.options.length) for (const p of PAIRS) sel.add(new Option(p.name, p.id));
-  sel.value = state.pair;
-  const showRange = g !== "stack";
-  for (const id of ["ltFromField", "ltToField", "ltRangeField", "ltZoomField"]) $(id).hidden = !showRange;
+  $("ltPairList").innerHTML = "";
+  for (const p of PAIRS) {
+    const item = document.createElement("div");
+    item.className = "station-item" + (p.id === state.pair ? " active" : "");
+    item.tabIndex = 0; item.setAttribute("role", "radio"); item.setAttribute("aria-checked", String(p.id === state.pair));
+    const sw = document.createElement("span"); sw.className = "station-swatch"; sw.style.background = STATION_COLOURS[p.primary] || "#888";
+    const info = document.createElement("div"); info.className = "station-info";
+    const nm = document.createElement("div"); nm.className = "station-name"; nm.textContent = p.name;
+    const meta = document.createElement("div"); meta.className = "station-meta";
+    meta.textContent = [p.primary, p.hs2, p.fallback].filter((x, i, a) => x && a.indexOf(x) === i).map((id) => STATION_NAMES[id] || id).join(" · ");
+    info.append(nm, meta); item.append(sw, info);
+    const pick = () => { if (state.pair !== p.id) { state.pair = p.id; update(); } };
+    item.addEventListener("click", pick);
+    item.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+    $("ltPairList").appendChild(item);
+  }
+  $("ltRangeSection").hidden = g === "stack";
   $("ltFrom").value = dayStr(r.from);
   $("ltTo").value = dayStr(r.to - 1);
   $("ltQuick").innerHTML = "";
   for (const [q, label] of GROUPS[g].quick) {
     const b = document.createElement("button");
-    b.type = "button"; b.dataset.q = q; b.textContent = label;
-    b.setAttribute("aria-pressed", String(r.quick === q));
+    b.type = "button"; b.className = "chip" + (r.quick === q ? " active" : ""); b.dataset.q = q; b.textContent = label;
     $("ltQuick").appendChild(b);
   }
   $("ltBack").disabled = !state.zoomStack[g].length;
-  $("ltZoomInfo").textContent = r.quick ? "" : `${fmtSpan(r.to - r.from)} selected`;
+  $("ltZoomInfo").textContent = r.quick ? "" : `${fmtSpan(r.to - r.from)} selected · drag across a graph to zoom further`;
 }
 const fmtSpan = (ms) => {
   const h = Math.round(ms / HOUR_MS);
@@ -187,7 +206,7 @@ async function update() {
     });
     if (data.pending?.length) {
       const n = document.createElement("div");
-      n.className = "lt-sub lt-pending";
+      n.className = "lt-pending";
       n.textContent = `Still building: ${data.pending.join(", ")}. These seasons fill in within the hour.`;
       $("ltMain").prepend(n);
     }
@@ -202,7 +221,6 @@ function back() {
   update();
 }
 
-$("ltPair").addEventListener("change", (e) => { state.pair = e.target.value; update(); });
 $("ltFrom").addEventListener("change", (e) => {
   const f = parseLocal(e.target.value); if (f == null) return;
   const r = range(); setRange({ from: f, to: Math.max(r.to, f + DAY_MS), quick: null });
@@ -215,6 +233,7 @@ $("ltQuick").addEventListener("click", (e) => { const b = e.target.closest("butt
 $("ltBack").addEventListener("click", back);
 $("ltReset").addEventListener("click", () => setRange(quickRange(groupOf(), GROUPS[groupOf()].def)));
 window.addEventListener("hashchange", () => { readHash(); update(); });
+window.addEventListener("lt-theme", () => update());
 
 readHash();
 update();

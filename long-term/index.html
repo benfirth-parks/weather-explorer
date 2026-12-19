@@ -17,30 +17,63 @@
 <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js" integrity="sha384-cVMg8E3QFwTvGCDuK+ET4PD341jF3W8nO1auiXfuZNQkzbUUiBGLsIQUE+b1mxws" crossorigin="anonymous"></script>
 <script src="/assets/site-time.js"></script>
 <script src="/assets/legend-toggle.js"></script>
+<script src="/assets/wind-rose.js"></script>
 <link rel="stylesheet" href="/assets/css/theme.css">
+<link rel="stylesheet" href="/assets/css/layout.css">
+<link rel="stylesheet" href="/assets/css/components.css">
 <link rel="stylesheet" href="/assets/legend-toggle.css">
+<link rel="stylesheet" href="/assets/css/ui.css">
 <link rel="stylesheet" href="/long-term/assets/lt.css">
 </head>
 <body>
-<div class="lt-app">
-  <header class="lt-topbar">
-    <div class="lt-brand"><h1>Long-Term Weather Analysis</h1><span>Visitor Safety · station pairs · NOAA LRGS / FTS360 archive</span></div>
-    <a class="lt-back" href="/">← Rockies Weather Explorer</a>
-  </header>
-  <nav class="lt-tabs" id="ltTabs" role="tablist" aria-label="Report pages"></nav>
-  <section class="lt-controls">
-    <label class="lt-field">Station<select id="ltPair"></select></label>
-    <label class="lt-field" id="ltFromField">From<input type="date" id="ltFrom" min="2015-07-01"></label>
-    <label class="lt-field" id="ltToField">To<input type="date" id="ltTo" min="2015-07-01"></label>
-    <div class="lt-field" id="ltRangeField">Range<div class="lt-quick" id="ltQuick"></div></div>
-    <div class="lt-field" id="ltZoomField">Segment<div class="lt-quick">
-      <button type="button" id="ltBack" title="Back to the range before the last zoom">← Back</button>
-      <button type="button" id="ltReset" title="Back to the default range">Reset</button>
-      <span class="lt-zoom-info" id="ltZoomInfo"></span></div></div>
-    <div class="lt-refresh" id="ltRefresh">Last refresh<b>–</b></div>
-  </section>
-  <main class="lt-main" id="ltMain"></main>
+<div class="app">
+<header class="topbar">
+  <div class="brand"><svg class="brand-mark" viewBox="0 0 32 32" fill="none"><path d="M2 24L10 10L14 16L19 6L30 24H2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="8" r="2.4" fill="currentColor"/></svg><span class="brand-text">Rockies Weather<span class="brand-text-tail"> Explorer</span></span><span class="brand-sub">Long-term analysis · Visitor Safety station pairs</span></div>
+  <div class="topbar-actions">
+    <a class="external-link-btn lt-live-link" href="/" title="Back to the live weather actuals">Live actuals</a>
+    <div class="freshness lt-refresh" id="ltRefresh" title="When the archive last synced (NOAA LRGS / FTS360)">Last refresh <b>–</b></div>
+    <button class="icon-btn" id="themeToggle" aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg><svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></button>
+  </div>
+</header>
+<aside class="sidebar">
+  <div class="sidebar-section"><h2>Report page</h2><div class="lt-tab-list" id="ltTabs" role="tablist" aria-label="Report pages"></div></div>
+  <div class="sidebar-section"><h2>Station</h2><div class="station-list" id="ltPairList" role="radiogroup" aria-label="Station pair"></div></div>
+  <div class="sidebar-section" id="ltRangeSection"><h2>Time range</h2>
+    <div class="range-chip-row" id="ltQuick"></div>
+    <div class="lt-date-row">
+      <label class="lt-date-field">From<input type="date" id="ltFrom" class="small-select" min="2015-07-01"></label>
+      <label class="lt-date-field">To<input type="date" id="ltTo" class="small-select" min="2015-07-01"></label>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-ghost" id="ltBack" title="Back to the range before the last zoom">← Back</button>
+      <button type="button" class="btn btn-ghost" id="ltReset" title="Back to the default range">Reset</button>
+    </div>
+    <div class="lt-zoom-info" id="ltZoomInfo"></div>
+  </div>
+  <div class="sidebar-section about-section"><h2>About</h2><p class="about-text">A web version of the FTS Data Visitor Safety v3 Power BI report, with the same pages, station pairs and colours. Data come from the same archive as the live page: the stations' GOES satellite feed (NOAA LRGS), then FTS360, back to the 2015-16 season. Wide ranges are smoothed (3 h, 6 h, daily or weekly means); drag across a graph to zoom into a time segment, and double-click or press Back to step out.</p></div>
+</aside>
+<main class="main">
+  <div class="charts-pane lt-pane" id="ltMain"></div>
+</main>
 </div>
+<script>
+  /* Light/dark toggle, same key as the main page (wx-theme). */
+  (function () {
+    const root = document.documentElement, KEY = 'wx-theme', sys = window.matchMedia('(prefers-color-scheme: dark)');
+    let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) {}
+    let mode = saved === 'dark' || saved === 'light' ? saved : (sys.matches ? 'dark' : 'light');
+    const btn = document.getElementById('themeToggle');
+    function apply(next) {
+      const changed = next !== root.getAttribute('data-theme');
+      mode = next; root.setAttribute('data-theme', mode);
+      const label = mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+      btn.setAttribute('aria-label', label); btn.title = label;
+      if (changed) window.dispatchEvent(new Event('lt-theme'));
+    }
+    apply(mode);
+    btn.addEventListener('click', () => { const n = mode === 'dark' ? 'light' : 'dark'; try { localStorage.setItem(KEY, n); } catch (e) {} apply(n); });
+  })();
+</script>
 <script type="module" src="/long-term/assets/lt-app.js"></script>
 <!-- App feedback box: suggestions go to the site's Netlify form "app-feedback" and wait for Ben's approval -->
 <form name="app-feedback" data-netlify="true" netlify-honeypot="bot-field" hidden><input name="app"><input name="subject"><input name="topic"><textarea name="suggestion"></textarea><input name="name"><input name="page"><input name="bot-field"></form>
