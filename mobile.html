@@ -581,6 +581,8 @@ function toggleStation(id){
 }
 
 function renderStationList(){
+  /* Keep keyboard focus on the same station row when the list is rebuilt. */
+  const ae=document.activeElement, focusSid=(ae&&ae.classList&&ae.classList.contains('station-item'))?ae.dataset.sid:null;
   const list=document.getElementById('stationList');
   list.innerHTML='';
   const vis=visibleStations();
@@ -599,9 +601,10 @@ function renderStationList(){
     div.tabIndex=0; div.setAttribute('role','button'); div.setAttribute('aria-pressed',active?'true':'false');
     div.addEventListener('click',()=>toggleStation(s.stationId));
     div.dataset.sid=s.stationId;
-    div.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleStation(s.stationId);const n=list.querySelector('[data-sid="'+CSS.escape(s.stationId)+'"]');if(n)n.focus();}});
+    div.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleStation(s.stationId);}});
     list.appendChild(div);
   });
+  if(focusSid){const n=list.querySelector('[data-sid="'+CSS.escape(focusSid)+'"]'); if(n) n.focus({preventScroll:true});}
   if(typeof updateMobileBadge==='function') updateMobileBadge();
 }
 
