@@ -45,3 +45,8 @@
 @media (max-width: 480px){
   .brand-text-tail{display:none;}
 }
+
+/* Numbers: Work Sans with tabular (fixed-width) figures so columns of readings line up.
+   --font-mono keeps its name but now points at Work Sans (Courier Prime removed Dec 2026). */
+body{font-variant-numeric:tabular-nums;}
+.kpi-value{letter-spacing:-0.01em;}

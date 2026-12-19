@@ -328,7 +328,7 @@ function drawRose(canvas, rose) {
   const css = getComputedStyle(document.documentElement);
   const text = css.getPropertyValue('--color-text-muted').trim() || '#666';
   const grid = css.getPropertyValue('--color-border').trim() || '#ccc';
-  const font = "'Courier Prime', monospace";
+  const font = "'Work Sans', sans-serif";
   const cx = size / 2, cy = size / 2, R = size / 2 - 18;
   const moving = rose.total - rose.calm;
   const dirTotals = rose.counts.map(c => c.reduce((a, b) => a + b, 0));
