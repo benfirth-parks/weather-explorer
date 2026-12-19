@@ -67,6 +67,10 @@
 [functions."fts-sync"]
   schedule = "15 * * * *"
 
+# Long-term tool: per-season daily summaries, 40 minutes past every hour (after the sync).
+[functions."longterm-build"]
+  schedule = "40 * * * *"
+
 # Site health check: 45 minutes past every hour, in UTC.
 [functions."site-health-check"]
   schedule = "45 * * * *"
