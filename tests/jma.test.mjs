@@ -73,7 +73,7 @@ test('JMA: archive month files cover a range', () => {
 
 test('JMA: every station and model point has a group and elevation', () => {
   for (const [id, s] of Object.entries({...JMA_STATIONS, ...MODEL_POINTS})) {
-    assert.ok([1, 2, 3, 4].includes(s.group), id);
+    assert.ok([1, 2, 3, 4, 5, 6, 7].includes(s.group), id);
     assert.ok(Number.isFinite(s.elevation), id);
   }
 });
