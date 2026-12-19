@@ -1,0 +1,1983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<script>
+  /* Apply the saved light/dark choice before first paint; with no saved choice the system setting applies. */
+  try { const t = localStorage.getItem('wx-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<title>Japan Touring Weather</title>
+<meta name="description" content="Live weather actuals for ski touring in Hokkaido and Hakuba: JMA AMeDAS stations (temperature, wind, precipitation, snow depth) and JMA model values for the alpine.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d7f8a'/%3E%3Cpath d='M4 24L11 12L15 17L20 8L28 24Z' fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300..700&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet-lasso@2.2.13/dist/leaflet-lasso.umd.min.js" integrity="sha384-y5PzuksbFNVHES06N3f6wwQcMEn6RneYWPZOl6KfYNDC/eNXL19I7EgkLQ2faY0+" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" integrity="sha384-NrKB+u6Ts6AtkIhwPixiKTzgSKNblyhlk0Sohlgar9UHUBzai/sgnNNWWd291xqt" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js" integrity="sha384-cVMg8E3QFwTvGCDuK+ET4PD341jF3W8nO1auiXfuZNQkzbUUiBGLsIQUE+b1mxws" crossorigin="anonymous"></script>
+<script>if(window.Chart&&Chart.defaults.scales&&Chart.defaults.scales.time){Object.assign(Chart.defaults.scales.time.ticks,{maxRotation:0,autoSkipPadding:14});}</script>
+<script>
+/* Japan page: site clock in Japan time and its own saved default groups (see assets/site-time.js, assets/default-groups.js). */
+window.SITE_CLOCK={zone:'Etc/GMT-9',offsetMin:540,label:'JST'};
+window.WX_DEFAULT_GROUPS_KEY='wx-japan-default-groups';
+</script>
+<script src="/assets/site-time.js"></script>
+<script defer src="/assets/panel-notes.js"></script>
+<script src="/assets/default-groups.js"></script>
+<link rel="stylesheet" href="/assets/css/theme.css">
+<style>
+/* Season dropdown menu in the topbar. Click a season button to reveal a small
+   panel of curated external links. Closes on outside click or Escape. */
+</style>
+<link rel="stylesheet" href="/assets/css/season-menu.css">
+<style>
+/* Civil twilight readout — sits inline in the topbar. Compact block with the
+   time large and a subtle label. Links to timeanddate.com for the full page. */
+.twilight-info{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;padding:0 var(--space-3);border-right:1px solid var(--color-divider);text-decoration:none;color:inherit;transition:opacity var(--transition-interactive);}
+.twilight-info:hover{opacity:0.75;}
+.twilight-info .twilight-time{font-family:var(--font-display);font-size:var(--text-sm);font-weight:600;color:var(--color-text);}
+.twilight-info .twilight-label{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--color-text-faint);margin-top:2px;}
+/* ---- Top-bar AI chat (station-data chatbot) ----
+   Positioned as the first child of .topbar-actions so it sits leftmost
+   in the top bar. The input is compact by default; focusing it opens a
+   popover with the conversation history and a rate-limit indicator. */
+.ai-chat{position:relative;display:flex;align-items:center;padding:0 var(--space-3);border-right:1px solid var(--color-divider);}
+.ai-chat-form{display:flex;align-items:center;gap:6px;}
+.ai-chat-input{width:240px;max-width:32vw;padding:6px 10px;font-size:var(--text-sm);font-family:inherit;color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);transition:border-color var(--transition-interactive), box-shadow var(--transition-interactive);}
+.ai-chat-input::placeholder{color:var(--color-text-faint);}
+.ai-chat-input:focus{outline:none;border-color:var(--color-primary, #4f78c4);box-shadow:0 0 0 2px color-mix(in srgb, var(--color-primary, #4f78c4) 20%, transparent);}
+.ai-chat-input:disabled{opacity:0.5;cursor:wait;}
+.ai-chat-send{padding:5px 10px;font-size:var(--text-xs);font-family:'Work Sans', sans-serif;color:var(--color-text-muted);background:transparent;border:1px solid var(--color-border);border-radius:var(--radius-sm);cursor:pointer;transition:color var(--transition-interactive), border-color var(--transition-interactive);}
+.ai-chat-send:hover:not(:disabled){color:var(--color-text);border-color:var(--color-primary, #4f78c4);}
+.ai-chat-send:disabled{opacity:0.4;cursor:not-allowed;}
+
+/* Popover panel that appears below the input when open. */
+.ai-chat-panel{position:absolute;top:100%;left:var(--space-3);margin-top:6px;width:min(420px, calc(100vw - 32px));max-height:min(60vh, 480px);display:none;flex-direction:column;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-lg, 0 12px 32px rgba(0,0,0,0.18));z-index:60;overflow:hidden;}
+.ai-chat.open .ai-chat-panel{display:flex;}
+.ai-chat-panel-head{display:flex;align-items:center;justify-content:space-between;padding:8px var(--space-3);border-bottom:1px solid var(--color-divider);font-size:var(--text-xs);color:var(--color-text-muted);}
+.ai-chat-panel-head .ai-chat-title{font-family:var(--font-display);font-weight:600;color:var(--color-text);}
+.ai-chat-panel-close{background:transparent;border:none;color:var(--color-text-muted);cursor:pointer;padding:2px 6px;font-family:'Work Sans', sans-serif;font-size:var(--text-xs);border-radius:var(--radius-sm);}
+.ai-chat-panel-close:hover{color:var(--color-text);}
+.ai-chat-log{flex:1;overflow-y:auto;padding:var(--space-3);display:flex;flex-direction:column;gap:10px;}
+.ai-chat-empty{color:var(--color-text-faint);font-size:var(--text-xs);line-height:1.5;text-align:center;padding:var(--space-3) 0;}
+.ai-chat-empty strong{display:block;color:var(--color-text-muted);margin-bottom:6px;font-weight:600;}
+.ai-chat-msg{font-size:var(--text-sm);line-height:1.5;white-space:pre-wrap;}
+.ai-chat-msg.user{align-self:flex-end;max-width:88%;padding:6px 10px;background:color-mix(in srgb, var(--color-primary, #4f78c4) 10%, transparent);border:1px solid color-mix(in srgb, var(--color-primary, #4f78c4) 25%, transparent);border-radius:var(--radius-sm);}
+.ai-chat-msg.assistant{color:var(--color-text);}
+.ai-chat-msg.error{color:#c25d5d;font-style:italic;font-size:var(--text-xs);}
+.ai-chat-msg.pending{color:var(--color-text-muted);font-style:italic;font-size:var(--text-xs);}
+.ai-chat-panel-foot{display:flex;align-items:center;justify-content:space-between;padding:6px var(--space-3);border-top:1px solid var(--color-divider);font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--color-text-faint);}
+
+/* Responsive: below 720 px the input shrinks and the label disappears. */
+@media (max-width:720px){
+  .ai-chat{padding:0 var(--space-2);}
+  .ai-chat-input{width:150px;font-size:var(--text-xs);padding:5px 8px;}
+  .ai-chat-send{padding:4px 8px;}
+  .ai-chat-panel{left:var(--space-2);width:min(360px, calc(100vw - 24px));}
+}
+
+/* Bow at Banff river-flow chip, sits next to civil-twilight in the top bar. Same visual pattern (stacked value+label). */
+.river-info{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;padding:0 var(--space-3);border-right:1px solid var(--color-divider);text-decoration:none;color:inherit;transition:opacity var(--transition-interactive);}
+.river-info:hover{opacity:0.75;}
+.river-info .river-value{font-family:var(--font-display);font-size:var(--text-sm);font-weight:600;color:var(--color-text);}
+.river-info .river-label{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--color-text-faint);margin-top:2px;}
+.river-info.stale .river-value{color:var(--color-text-muted);}
+.river-info.error .river-value{color:var(--color-text-faint);}
+</style>
+<link rel="stylesheet" href="/assets/css/layout.css">
+<style>
+.date-range-row{display:flex;gap:8px;margin-top:8px;}.date-field{display:flex;flex-direction:column;flex:1;gap:2px;}.date-field-label{font-size:var(--text-xs);color:var(--color-text-muted);font-family:'Work Sans', sans-serif;}.date-field input[type=date]{background:var(--color-bg-elevated);color:var(--color-text);border:1px solid var(--color-border-primary);border-radius:4px;padding:4px 6px;font-family:'Work Sans', sans-serif;font-size:var(--text-sm);}.date-field input[type=date]:focus{outline:none;border-color:var(--color-primary);}.range-chip-row{display:flex;gap:var(--space-2);flex-wrap:wrap;}
+</style>
+<link rel="stylesheet" href="/assets/css/components.css">
+<style>
+@media (max-width: 768px){
+  .app{grid-template-columns:1fr;grid-template-rows:52px 1fr;height:100dvh;}
+  .topbar{grid-column:1;padding:0 var(--space-3);}
+  .brand-text{font-size:var(--text-base);}
+  .brand-sub{display:none;}
+  .external-link-btn{display:none;}
+  .season-btn span:not(.caret){display:none;}
+  .season-btn{padding:var(--space-2);}
+  .twilight-info .twilight-label{display:none;}
+  .river-info .river-label{display:none;}
+  .sidebar{grid-column:1;grid-row:2;border-right:none;max-height:none;overflow-y:auto;padding-bottom:76px;-webkit-overflow-scrolling:touch;}
+  .main{grid-column:1;grid-row:2;padding-bottom:76px;-webkit-overflow-scrolling:touch;}
+  body[data-mview="data"] .sidebar{display:none;}
+  body[data-mview="stations"] .main{display:none;}
+  body[data-mview="stations"] .map-pane{display:none;}
+  body[data-mview="map"] .main{display:none;}
+  body[data-mview="map"] .sidebar-section{display:none;}
+  body[data-mview="map"] .sidebar{padding-bottom:0;overflow:hidden;}
+  body[data-mview="map"] .map-pane{aspect-ratio:auto;height:calc(100dvh - 52px - 68px);border-bottom:none;}
+  .map-pane{aspect-ratio:4/3;}
+  .mobile-tabs{display:flex;position:fixed;left:0;right:0;bottom:0;height:60px;background:var(--color-surface);border-top:1px solid var(--color-divider);z-index:1000;box-shadow:0 -2px 12px rgba(0,0,0,.06);padding-bottom:env(safe-area-inset-bottom);}
+  .mtab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:500;color:var(--color-text-muted);}
+  .mtab svg{width:20px;height:20px;}
+  .mtab.active{color:var(--color-primary);}
+  .mtab-badge{position:absolute;transform:translate(14px,-12px);background:var(--color-primary);color:var(--color-text-inverse);font-size:9px;line-height:1;padding:2px 5px;border-radius:var(--radius-full);font-family:var(--font-mono);}
+  .kpi-row{grid-template-columns:1fr 1fr;gap:var(--space-2);padding:var(--space-3) var(--space-3) 0;}
+  .kpi-pair{grid-column:span 2;}
+  .kpi-pair-body{grid-template-columns:1fr;gap:var(--space-3);}
+  .kpi-value{font-size:var(--text-base);}
+  .panel{margin:var(--space-3)!important;padding:var(--space-3);min-width:0;min-height:0;}
+  .panel-grid,.per-station-grid{grid-template-columns:1fr;gap:var(--space-3);padding:0;}
+  .chart-box{height:230px;}
+  .chart-box.tall{height:270px;}
+  .panel-header{flex-direction:column;align-items:stretch;gap:var(--space-2);}
+  .small-select{width:100%;}
+  .range-chip-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;}
+  .range-chip-row::-webkit-scrollbar{display:none;}
+  .chip{flex:0 0 auto;padding:8px 14px;font-size:var(--text-sm);}
+  .elev-band-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;}
+  .elev-band-row::-webkit-scrollbar{display:none;}
+  .dual-range{height:34px;}
+  .dual-range .track,.dual-range .track-fill{top:15px;}
+  .dual-range input[type=range]{height:34px;}
+  .dual-range input[type=range]::-webkit-slider-thumb{width:22px;height:22px;}
+  .dual-range input[type=range]::-moz-range-thumb{width:22px;height:22px;}
+  input[type=range]{height:30px;}
+  .station-item{padding:10px var(--space-2);}
+  .station-check{width:20px;height:20px;}
+  .btn{padding:10px var(--space-3);}
+  .hl-table{font-size:var(--text-xs);}
+  .hl-table th,.hl-table td{padding:var(--space-2) 6px;white-space:nowrap;}
+  .resize-handle{display:none;}
+  .map-toolbar .btn{padding:10px var(--space-3);}
+}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* ---- AI weather summary panel ---- */
+/* Override the base .panel min-height / padding so the collapsed state
+   shrinks to just the summary row. */
+.ai-summary-panel {
+  margin: var(--space-3) var(--space-5) 0;
+  border-left: 3px solid var(--color-primary, #4f78c4);
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--color-primary, #4f78c4) 6%, transparent),
+    transparent 40%
+  );
+  padding: 0;
+  min-height: 0;
+  min-width: 0;
+  box-shadow: none;
+}
+/* The <summary> element acts as the always-visible header/toggle. Kept
+   deliberately compact when collapsed — single tight row, no subtitle, no
+   meta row, no peek text. */
+.ai-summary-panel > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 6px var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  user-select: none;
+  min-height: 0;
+}
+.ai-summary-panel > summary::-webkit-details-marker { display: none; }
+.ai-summary-panel > summary::marker { content: ''; }
+.ai-summary-panel > summary:hover { background: color-mix(in srgb, var(--color-primary, #4f78c4) 4%, transparent); }
+.ai-summary-panel .ai-summary-caret {
+  display: inline-block;
+  width: 9px; height: 9px;
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+  color: var(--color-text-muted);
+}
+.ai-summary-panel[open] .ai-summary-caret { transform: rotate(90deg); }
+.ai-summary-panel .ai-summary-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.ai-summary-panel .ai-summary-heading .panel-title {
+  line-height: 1.2;
+  font-size: var(--text-sm);
+}
+.ai-summary-panel .ai-summary-heading .panel-title-sub {
+  display: none; /* only show subtitle when expanded */
+}
+.ai-summary-panel[open] > summary { padding: var(--space-3) var(--space-4); }
+.ai-summary-panel[open] .ai-summary-heading .panel-title {
+  font-size: var(--text-md, 1rem);
+}
+.ai-summary-panel[open] .ai-summary-heading .panel-title-sub { display: block; }
+/* Peek text hidden entirely — collapsed row stays one compact line. */
+.ai-summary-panel .ai-summary-peek { display: none; }
+/* Body and meta rows only render when the panel is open. */
+.ai-summary-panel:not([open]) .ai-summary-body,
+.ai-summary-panel:not([open]) .ai-summary-meta { display: none; }
+.ai-summary-body {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  font-size: var(--text-sm);
+  line-height: 1.65;
+  color: var(--color-text);
+  min-height: 3.5em;
+}
+.ai-summary-body.ai-summary-loading,
+.ai-summary-body.ai-summary-error {
+  white-space: pre-wrap;
+}
+.ai-summary-body p {
+  margin: 0 0 var(--space-3);
+}
+.ai-summary-body p:last-child { margin-bottom: 0; }
+/* Temperature inversion warning that leads the summary. Amber, as the data delay banner. */
+.ai-summary-body p.ai-summary-warning {
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-warning);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+}
+.ai-summary-body strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+.ai-summary-body .ai-summary-h {
+  font-size: var(--text-base, 1rem);
+  font-weight: 600;
+  margin: 0 0 var(--space-2);
+  color: var(--color-text);
+}
+.ai-summary-body ul.ai-summary-list {
+  margin: 0;
+  padding-left: var(--space-5, 1.25rem);
+  list-style: disc;
+}
+.ai-summary-body ul.ai-summary-list li {
+  margin: 0 0 var(--space-2);
+}
+.ai-summary-body ul.ai-summary-list li:last-child { margin-bottom: 0; }
+.ai-summary-body .ai-summary-table-wrap { overflow-x: auto; margin: 0 0 var(--space-3); }
+.ai-summary-body table.ai-summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm, 0.875rem);
+}
+.ai-summary-body table.ai-summary-table th,
+.ai-summary-body table.ai-summary-table td {
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+.ai-summary-body table.ai-summary-table th {
+  font-weight: 600;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+.ai-summary-body details.snow-pairs {
+  margin-top: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+.ai-summary-body details.snow-pairs > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 6px var(--space-3);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ai-summary-body details.snow-pairs > summary::-webkit-details-marker { display: none; }
+.ai-summary-body details.snow-pairs > summary::marker { content: ''; }
+.ai-summary-body details.snow-pairs .snow-pairs-caret {
+  display: inline-block;
+  color: var(--color-text-muted);
+  transition: transform 0.15s ease;
+}
+.ai-summary-body details.snow-pairs[open] .snow-pairs-caret { transform: rotate(90deg); }
+.ai-summary-body details.snow-pairs .snow-pairs-note {
+  font-weight: 400;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+.ai-summary-body details.snow-pairs > ul.ai-summary-list {
+  padding: 0 var(--space-3) var(--space-3) calc(var(--space-3) + var(--space-5, 1.25rem));
+}
+.ai-summary-meta {
+  padding: 0 var(--space-4) var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.obs-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border: 1px solid var(--color-success);
+  border-radius: var(--radius-sm);
+  color: var(--color-success);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  vertical-align: middle;
+}
+.ai-summary-meta .ai-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-family: 'Work Sans', sans-serif;
+  letter-spacing: 0.02em;
+}
+.ai-summary-meta button {
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-muted);
+  padding: 2px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-family: 'Work Sans', sans-serif;
+  font-size: var(--text-xs);
+}
+.ai-summary-meta button:hover { color: var(--color-text); border-color: var(--color-primary, #4f78c4); }
+.ai-summary-meta button:disabled { opacity: 0.5; cursor: wait; }
+.ai-summary-error { color: #c25d5d; font-style: italic; }
+.ai-summary-loading {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+.ai-summary-loading::after {
+  content: '';
+  display: inline-block;
+  width: 6px; height: 6px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--color-primary, #4f78c4);
+  animation: aiPulse 1.2s ease-in-out infinite;
+}
+@keyframes aiPulse { 0%,100% { opacity: 0.3; } 50% { opacity: 1; } }
+.hn-gauge-flag{display:block;font-size:10px;opacity:.75;white-space:nowrap;}
+</style>
+<link rel="stylesheet" href="/assets/legend-toggle.css">
+<link rel="stylesheet" href="/assets/hourly-table.css">
+<link rel="stylesheet" href="/assets/data-kind.css">
+<script src="/assets/legend-toggle.js"></script>
+<script src="/assets/wind-rose.js"></script>
+<script src="/assets/wind-arrows.js"></script>
+<script defer src="https://banff-app-portal.netlify.app/t.js" data-app="rockiesweatherdataexplorer"></script>
+<style>
+.feed-status-banner{background:#fff3d6;color:#5a3d00;border-bottom:1px solid #e2b85a;padding:8px 16px;font-size:0.875rem;line-height:1.4;text-align:center;}
+.feed-status-banner[hidden]{display:none;}
+[data-theme="dark"] .feed-status-banner{background:#3a2c12;color:#f1d39a;border-bottom-color:#7a5a1e;}
+@media (prefers-color-scheme: dark){:root:not([data-theme]) .feed-status-banner{background:#3a2c12;color:#f1d39a;border-bottom-color:#7a5a1e;}}
+</style>
+<link rel="stylesheet" href="/assets/css/ui.css">
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+<div class="brand"><svg class="brand-mark" viewBox="0 0 32 32" fill="none"><path d="M2 24L10 10L14 16L19 6L30 24H2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="8" r="2.4" fill="currentColor"/></svg><span class="brand-text">Japan Touring<span class="brand-text-tail"> Weather</span></span><span class="brand-sub">Hokkaido · Hakuba</span></div>
+<div class="topbar-actions">
+<a class="external-link-btn" href="/" title="Back to the Rockies Weather Explorer">Rockies</a>
+<div class="season-menu" data-season="winter">
+  <button type="button" class="season-btn" aria-haspopup="true" aria-expanded="false" aria-controls="winterPanel" aria-label="Japan links"><svg class="season-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg><span>Japan links</span><svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></button>
+  <div class="season-panel" id="winterPanel" role="menu">
+    <a href="https://www.jma.go.jp/bosai/amedas/" target="_blank" rel="noopener noreferrer" role="menuitem">JMA AMeDAS observations map<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg></a>
+    <a href="https://nadare.jp/" target="_blank" rel="noopener noreferrer" role="menuitem">Japan Avalanche Network<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg></a>
+    <a href="https://niseko.nadare.info/" target="_blank" rel="noopener noreferrer" role="menuitem">Niseko avalanche information<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg></a>
+  </div>
+</div>
+<button class="icon-btn" id="refreshBtn" aria-label="Refresh data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg></button>
+<button class="icon-btn" id="themeToggle" aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg><svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
+</div>
+</header>
+<aside class="sidebar">
+  <div class="map-pane">
+    <div id="map"></div>
+    <div class="map-toolbar"><button class="btn" id="lassoBtn">Lasso select</button></div>
+    <div class="map-hint" id="mapHint">Draw a shape around stations to select them</div>
+  </div>
+  <div class="sidebar-section"><h2>Main time range</h2><div class="range-controls"><div class="range-chip-row" id="presetChips"><button class="chip" data-hours="6">6h</button><button class="chip" data-hours="24">1d</button><button class="chip" data-hours="36">36h</button><button class="chip" data-hours="48">48h</button><button class="chip active" data-hours="72">72h</button><button class="chip" data-hours="96">96h</button><button class="chip" data-hours="168">7d</button><button class="chip" data-hours="240">10d</button><button class="chip" data-hours="480">20d</button><button class="chip" data-hours="720">30d</button><button class="chip" data-hours="1440">60d</button><button class="chip" data-hours="2160">90d</button><button class="chip" data-hours="4320">180d</button><button class="chip" data-hours="8640">360d</button><button class="chip" data-hours="87600" title="Full archived history for the selected stations">All</button></div><div class="date-range-row"><label class="date-field"><span class="date-field-label">From</span><input type="date" id="fromDate"></label><label class="date-field"><span class="date-field-label">To</span><input type="date" id="toDate"></label></div><div class="range-label"><span id="hoursLabel">Last 72 hours</span><span class="mono">Or pick From/To dates (JST)</span></div></div></div>
+  <div class="sidebar-section"><h2>Stations (<span id="stationCountLabel">16</span>)</h2><div class="range-chip-row" style="margin-bottom:var(--space-3);"><button class="chip group-chip active" data-group="1">Group 1 · Niseko &amp; Kiroro</button><button class="chip group-chip" data-group="2">Group 2 · Central Hokkaido</button><button class="chip group-chip" data-group="3">Group 3 · Hakuba</button><button class="chip group-chip" data-group="4">Group 4 · Alpine model</button></div><div class="default-groups-row" id="defaultGroupsRow"></div><div class="elev-filter"><div class="elev-head"><span>Elevation band</span><span class="mono" id="elevRangeLabel">—</span></div><div class="dual-range" id="elevDualRange"><div class="track"></div><div class="track-fill" id="elevTrackFill"></div><input type="range" id="elevMin" aria-label="Minimum station elevation"><input type="range" id="elevMax" aria-label="Maximum station elevation"></div><div class="elev-band-row" id="elevBandRow"></div></div><div class="station-list" id="stationList"></div><div class="btn-row"><button class="btn btn-ghost" id="selectAllBtn">Select all</button><button class="btn btn-ghost" id="clearBtn">Clear</button></div></div>
+  <div class="sidebar-section about-section"><h2>About</h2><p class="about-text">Weather actuals for ski touring in Hokkaido and Hakuba, laid out like the Rockies Weather Explorer. Station readings come from the Japan Meteorological Agency's AMeDAS network (10 minute temperature, wind, precipitation and humidity; snow depth on the hour), archived here every 30 minutes. AMeDAS stations sit in valleys and towns (38 to 783 m), so Group 4 adds JMA model values (MSM, via Open-Meteo) at touring elevations; those are a model, not observations, and are labelled "model". Not every station measures everything: some report precipitation only, or precipitation and snow depth. JMA reports gusts as each day's highest so far, so the gust graph shows each new daily high. Group 1 is Niseko, Rusutsu, Kiroro and Sapporo, Group 2 Central Hokkaido (Asahidake, Tokachidake, Furano, Tomamu), Group 3 Hakuba and northern Nagano, and Group 4 the alpine model points. All times are Japan time (JST, UTC+9). Sources: <a href="https://www.jma.go.jp/bosai/amedas/" target="_blank" rel="noopener noreferrer">JMA AMeDAS</a>, <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>.</p></div>
+</aside>
+<main class="main">
+  <div class="charts-pane">
+    <div id="emptyState" class="empty-state" style="display:none;"><h3>No stations selected</h3><p>Choose one or more stations from the sidebar or map to see trends and station diagnostics.</p></div>
+    <div id="dataView">
+      <div class="kpi-row" id="kpiRow"></div>
+      <div class="panel" style="margin:var(--space-5);"><div class="panel-header"><div><div class="panel-title">24h station summary</div><div class="inversion-note" id="inversionNote" role="status" hidden></div><div class="panel-title-sub">Most recent rolling 24-hour window. How each value is calculated is below the table.</div><div class="dk-key"><span><span class="dk-tag dk-raw dk-mini" title="Raw: read straight from the station sensors or a field observation. Bad readings are filtered out; totals, averages and peaks of raw readings stay raw.">R</span>Raw: straight from the sensors</span><span><span class="dk-tag dk-interp dk-mini" title="Interpreted: worked out by the site's rules or a model from the raw readings, not measured directly.">I</span>Interpreted: calculated by the site's rules or a model</span></div></div></div><div style="overflow:auto;"><table class="hl-table"><colgroup><col style="width:18%"><col style="width:10%"><col style="width:6%"><col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:8%"><col style="width:7%"><col style="width:9%"><col style="width:7%"><col style="width:7%"><col style="width:7%"></colgroup><thead><tr><th>Station</th><th class="hl-compact">Last updated</th><th class="hl-compact">Elev</th><th class="hl-focus">High</th><th class="hl-focus">Low</th><th class="hl-focus">Latest</th><th class="hl-focus">HW 24h<span class="dk-tag dk-raw dk-mini" title="Raw: read straight from the station sensors or a field observation. Bad readings are filtered out; totals, averages and peaks of raw readings stay raw.">R</span></th><th class="hl-focus">HN24<span class="dk-tag dk-interp dk-mini" title="Interpreted: worked out by the site's rules or a model from the raw readings, not measured directly.">I</span></th><th class="hl-focus" title="Height of storm snow: the peak rise in HS since the current storm began. A storm ends after 24 h with no new snow.">HST<span class="dk-tag dk-interp dk-mini" title="Interpreted: worked out by the site's rules or a model from the raw readings, not measured directly.">I</span></th><th class="hl-focus">HS<span class="dk-tag dk-raw dk-mini" title="Raw: read straight from the station sensors or a field observation. Bad readings are filtered out; totals, averages and peaks of raw readings stay raw.">R</span></th><th class="hl-focus">Avg wind</th><th class="hl-focus">Peak gust</th></tr></thead><tbody id="highLowBody"></tbody></table></div><details class="calc-legend"><summary><span class="calc-legend-caret" aria-hidden="true">›</span>How HW24, HN24, HST and HS are calculated</summary><p class="calc-legend-note">Same rules as the Rockies page, applied to JMA AMeDAS data.</p><dl>
+<dt>HW24 (mm)</dt><dd>The sum of the station's 10 minute precipitation totals over the last 24 hours (JMA's heated gauge). For the model points it is the model's hourly precipitation.</dd>
+<dt>HN24 (cm)</dt><dd>The sum of the hourly new snow over the last 24 hours, from the snow depth sensor: the depth (reported on the hour) is smoothed with a 3 hour running median, and each rise of 2 cm or more above the last low point counts as new snow in the hour it happened. Settlement lowers the reference point but never subtracts snow, and only once the depth has stayed lower for 3 hours. There is no gauge or forecast check here (unlike the Rockies page).</dd>
+<dt>HST (cm)</dt><dd>Storm snow: the most HS has risen above its level when the current storm began. The storm is the latest run of hourly new snow with no gap over 24 hours, looking back up to 10 days, so HST resets to 0 only after 24 hours with no new snow. Never more than the hourly new snow counted in the storm, and never less than HN24. ≥ means some hours are missing.</dd>
+<dt>HS (cm)</dt><dd>The most recent valid snow depth in the last 24 hours.</dd>
+<dt>No snow figures</dt><dd>Stations with no snow depth sensor (Makkari, Niseko, Mt. Teine, Higashikawa, Shirogane, Kami-Furano, Kinasa) and the model points show — for HN24, HST and HS.</dd>
+</dl></details></div>
+      <div class="panel" style="margin:var(--space-5);">
+        <div class="panel-header"><div><div class="panel-title"><span id="trendTitle">Temperature trend</span><span id="trendKind"></span></div><div class="panel-title-sub" id="trendSub">Hourly observations</div></div><div><select class="small-select" id="mainMetricSelect" aria-label="Main graph metric"><option value="airTempAvg">Air temperature</option><option value="snowHeight">Snow height</option><option value="windSpeedAvg">Wind speed avg</option><option value="relativeHumidity">Relative humidity</option><option value="precipTotal">Precipitation HW (mm)</option><option value="hnCum">New snow HN, accumulated (cm)</option><option value="selectedAvg" selected>Averages: temp, wind, precip</option></select></div></div>
+        <div class="chart-box tall"><canvas id="trendChart"></canvas></div>
+        <div class="legend-row" id="trendLegend"></div>
+        <div class="resize-handle" data-target="self"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v6h-6M15 21L21 15"/></svg></div>
+      </div>
+      <div class="panel-grid" style="margin-top:var(--space-5);">
+        <div class="panel" id="windRosePanel"><div class="panel-header"><div><div class="panel-title">Wind rose</div><div class="panel-title-sub">Spokes show winds coming from each direction, stacked by CAA OGRS wind speed class (km/h). All classes are always shown.</div></div></div><div class="chart-box"><canvas id="windRoseChart"></canvas></div><div class="resize-handle" data-target="self"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v6h-6M15 21L21 15"/></svg></div></div>
+        <div class="panel" id="gustPeakPanel"><div class="panel-header"><div><div class="panel-title">Wind gusts</div><div class="panel-title-sub">Peak recorded gust per observation across selected stations; higher stations are emphasized</div></div></div><div class="chart-box"><canvas id="gustPeakChart"></canvas></div><div class="legend-row" id="gustPeakNote" style="color:var(--color-text-faint);font-size:var(--text-xs);"></div><div class="resize-handle" data-target="self"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v6h-6M15 21L21 15"/></svg></div></div>
+      </div>
+      <div class="panel" id="gustPanel" style="margin:var(--space-5);"><div class="panel-header"><div><div class="panel-title">Average wind speed</div><div class="panel-title-sub">Average wind speeds across selected stations; higher stations are emphasized. Arrows every 4 h show the direction the wind is blowing toward</div></div></div><div class="chart-box"><canvas id="gustChart"></canvas></div><div class="resize-handle" data-target="self"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v6h-6M15 21L21 15"/></svg></div></div>
+      <div class="panel" style="margin:var(--space-5);"><div class="panel-header"><div><div class="panel-title">Snow depth &amp; precipitation by station</div><div class="panel-title-sub">Each station has its own metric selector and time slider, default 24h. Snow depth stations open on snow depth (HS), floored at 0; precipitation-only stations and model points open on HW. These graphs show raw sensor readings only: HS from the depth sensor and HW from the gauge, as hourly bars with a dotted running total for the selected range. Interpreted new snow (HN24, HST) is in the 24h summary and the paired panes. Enlarge a graph to switch the view and range there too, where a table lists that station's hourly readings; click the line to mark an hour.</div></div></div><div class="per-station-grid" id="snowCards"></div></div>
+      <div class="panel" id="hsComparePanel" style="margin:var(--space-5);">
+        <div class="panel-header"><div><div class="panel-title">HS comparison — selected stations<span class="dk-tag dk-raw" title="Raw: read straight from the station sensors or a field observation. Bad readings are filtered out; totals, averages and peaks of raw readings stay raw.">Raw</span></div><div class="panel-title-sub" id="hsCompareSub">Validated snow depth (HS, cm) across all currently selected stations, over the main time range. Negative, implausible, and abrupt readings are filtered before plotting.</div></div></div>
+        <div class="chart-box"><canvas id="hsCompareChart"></canvas></div>
+        <div class="legend-row" id="hsCompareLegend"></div>
+        <div class="resize-handle" data-target="self"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v6h-6M15 21L21 15"/></svg></div>
+      </div>
+    </div>
+  </div>
+</main>
+<nav class="mobile-tabs" aria-label="Mobile sections">
+  <button class="mtab" data-mview="data" aria-label="Data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 4-6"/></svg>Data</button>
+  <button class="mtab" data-mview="map" aria-label="Map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z"/><path d="M8 2v16M16 6v16"/></svg>Map</button>
+  <button class="mtab" data-mview="stations" aria-label="Stations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Stations<span class="mtab-badge" id="mtabBadge">0</span></span></button>
+</nav>
+</div>
+<script>
+/* ---- Japan stations (mirrors JMA_STATIONS and MODEL_POINTS in netlify/functions/_jma.mjs). Group 4 are JMA model points. ---- */
+const STATIONS_JP = [{"stationId":"jma-16217","name":"Kutchan","latitude":42.9,"longitude":140.757,"elevation":176,"park":"Niseko","group":1,"amedas":"16217","temp":true,"precip":true,"wind":true,"snow":true},{"stationId":"jma-16286","name":"Kimobetsu","latitude":42.793,"longitude":140.948,"elevation":263,"park":"Niseko / Rusutsu","group":1,"amedas":"16286","temp":true,"precip":true,"wind":true,"snow":true},{"stationId":"jma-16206","name":"Rankoshi","latitude":42.81,"longitude":140.542,"elevation":38,"park":"Niseko west","group":1,"amedas":"16206","temp":true,"precip":true,"wind":true,"snow":true},{"stationId":"jma-16281","name":"Makkari","latitude":42.775,"longitude":140.88,"elevation":431,"park":"Niseko / Yotei","group":1,"amedas":"16281","temp":true,"precip":true,"wind":true,"snow":false},{"stationId":"jma-16272","name":"Niseko","latitude":42.778,"longitude":140.667,"elevation":113,"park":"Niseko","group":1,"amedas":"16272","temp":false,"precip":true,"wind":false,"snow":false},{"stationId":"jma-21161","name":"Otaki","latitude":42.67,"longitude":141.078,"elevation":393,"park":"Rusutsu / Shikotsu","group":1,"amedas":"21161","temp":true,"precip":true,"wind":true,"snow":true},{"stationId":"jma-16126","name":"Akaigawa","latitude":43.083,"longitude":140.82,"elevation":145,"park":"Kiroro","group":1,"amedas":"16126","temp":false,"precip":true,"wind":false,"snow":true},{"stationId":"jma-14157","name":"Mt. Teine","latitude":43.083,"longitude":141.202,"elevation":576,"park":"Sapporo","group":1,"amedas":"14157","temp":false,"precip":true,"wind":false,"snow":false},{"stationId":"jma-12442","name":"Asahikawa","latitude":43.757,"longitude":142.372,"elevation":120,"park":"Asahikawa","group":2,"amedas":"12442","temp":true,"precip":true,"wind":true,"snow":true},{"stationId":"jma-12411","name":"Kamikawa","latitude":43.847,"longitude":142.753,"elevation":327,"park":"Daisetsuzan","group":2,"amedas":"12411","temp":true,"precip":true,"wind":true,"snow":true},{"stationId":"jma-12471","name":"Sounkyo","latitude":43.753,"longitude":142.93,"elevation":548,"park":"Kurodake / Daisetsuzan","group":2,"amedas":"12471","temp":false,"precip":true,"wind":false,"snow":true},{"stationId":"jma-12451","name":"Higashikawa","latitude":43.702,"longitude":142.508,"elevation":211,"park":"Asahidake","group":2,"amedas":"12451","temp":true,"precip":true,"wind":true,"snow":false},{"stationId":"jma-12551","name":"Biei","latitude":43.588,"longitude":142.493,"elevation":256,"park":"Tokachidake","group":2,"amedas":"12551","temp":true,"precip":true,"wind":true,"snow":true},{"stationId":"jma-12607","name":"Shirogane","latitude":43.475,"longitude":142.65,"elevation":653,"park":"Tokachidake","group":2,"amedas":"12607","temp":false,"precip":true,"wind":false,"snow":false},{"stationId":"jma-12596","name":"Kami-Furano","latitude":43.455,"longitude":142.465,"elevation":210,"park":"Furano","group":2,"amedas":"12596","temp":true,"precip":true,"wind":true,"snow":false},{"stationId":"jma-12626","name":"Furano","latitude":43.333,"longitude":142.4,"elevation":173,"park":"Furano","group":2,"amedas":"12626","temp":true,"precip":true,"wind":true,"snow":true},{"stationId":"jma-12746","name":"Shimukappu","latitude":42.978,"longitude":142.395,"elevation":331,"park":"Tomamu","group":2,"amedas":"12746","temp":true,"precip":true,"wind":true,"snow":true},{"stationId":"jma-48141","name":"Hakuba","latitude":36.698,"longitude":137.862,"elevation":701,"park":"Hakuba","group":3,"amedas":"48141","temp":true,"precip":true,"wind":true,"snow":true},{"stationId":"jma-48097","name":"Otari","latitude":36.822,"longitude":137.93,"elevation":553,"park":"Hakuba north / Tsugaike","group":3,"amedas":"48097","temp":false,"precip":true,"wind":false,"snow":true},{"stationId":"jma-48146","name":"Kinasa","latitude":36.69,"longitude":137.965,"elevation":774,"park":"Hakuba east","group":3,"amedas":"48146","temp":false,"precip":true,"wind":false,"snow":false},{"stationId":"jma-48191","name":"Omachi","latitude":36.523,"longitude":137.833,"elevation":783,"park":"Omachi / Kashimayari","group":3,"amedas":"48191","temp":true,"precip":true,"wind":true,"snow":true},{"stationId":"jma-48061","name":"Shinano-Machi","latitude":36.808,"longitude":138.197,"elevation":685,"park":"Kurohime / Myoko south","group":3,"amedas":"48061","temp":true,"precip":true,"wind":true,"snow":true},{"stationId":"jma-48156","name":"Nagano","latitude":36.662,"longitude":138.192,"elevation":418,"park":"Nagano","group":3,"amedas":"48156","temp":true,"precip":true,"wind":true,"snow":true},{"stationId":"jmamodel-annupuri","name":"Niseko Annupuri summit (model)","latitude":42.8606,"longitude":140.6567,"elevation":1308,"park":"Niseko · JMA model","group":4,"model":true,"temp":true,"precip":true,"wind":true,"snow":false},{"stationId":"jmamodel-asahidake","name":"Asahidake Sugatami (model)","latitude":43.656,"longitude":142.83,"elevation":1600,"park":"Daisetsuzan · JMA model","group":4,"model":true,"temp":true,"precip":true,"wind":true,"snow":false},{"stationId":"jmamodel-happo","name":"Happo-ike, Hakuba (model)","latitude":36.709,"longitude":137.8,"elevation":2060,"park":"Hakuba · JMA model","group":4,"model":true,"temp":true,"precip":true,"wind":true,"snow":false},{"stationId":"jmamodel-karamatsu","name":"Karamatsu-dake, Hakuba (model)","latitude":36.725,"longitude":137.755,"elevation":2696,"park":"Hakuba · JMA model","group":4,"model":true,"temp":true,"precip":true,"wind":true,"snow":false}];
+/* ---- Elevation colour ramp: low = warm/red, high = cool/blue ---- */
+const ELEV_RAMP = [
+  {t:0.00, c:[178, 34, 34]},   /* deep red      - lowest */
+  {t:0.22, c:[214, 96, 38]},   /* orange        */
+  {t:0.42, c:[201, 152, 33]},  /* amber         */
+  {t:0.58, c:[106, 152, 92]},  /* green         */
+  {t:0.75, c:[47, 143, 173]},  /* teal-blue     */
+  {t:0.90, c:[36, 100, 178]},  /* blue          */
+  {t:1.00, c:[38, 62, 152]}    /* deep blue     - highest */
+];
+function elevationColor(elevation, lo, hi){
+  const t = hi === lo ? 0.5 : Math.max(0, Math.min(1, (elevation - lo) / (hi - lo)));
+  let a = ELEV_RAMP[0], b = ELEV_RAMP[ELEV_RAMP.length-1];
+  for(let i=0;i<ELEV_RAMP.length-1;i++){
+    if(t >= ELEV_RAMP[i].t && t <= ELEV_RAMP[i+1].t){ a = ELEV_RAMP[i]; b = ELEV_RAMP[i+1]; break; }
+  }
+  const span = (b.t - a.t) || 1;
+  const k = (t - a.t) / span;
+  const mix = a.c.map((v,i)=>Math.round(v + (b.c[i]-v)*k));
+  return '#' + mix.map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+(function assignElevationColors(){
+  const elevs = STATIONS_JP.map(s=>s.elevation).filter(Number.isFinite);
+  const lo = Math.min(...elevs), hi = Math.max(...elevs);
+  STATIONS_JP.forEach(s=>{ s.color = elevationColor(s.elevation, lo, hi); });
+})();
+/* Each group ordered highest elevation first. */
+const STATIONS = STATIONS_JP.slice().sort((a,b)=>a.group-b.group||b.elevation-a.elevation);
+const GROUP_LABELS = {1:"Niseko & Kiroro", 2:"Central Hokkaido", 3:"Hakuba", 4:"Alpine model"};
+const STATION_BY_ID = Object.fromEntries(STATIONS.map(s=>[s.stationId, s]));
+const METRIC_META = {
+  airTempAvg: {label:'Air Temperature', unit:'°C'},
+  windSpeedAvg: {label:'Wind Speed (avg)', unit:'km/h'},
+  relativeHumidity: {label:'Relative Humidity', unit:'%'},
+  snowHeight: {label:'Snow Height', unit:'cm'},
+  precipTotal: {label:'Precipitation (HW)', unit:'mm'},
+  selectedAvg: {label:'Selected-Station Averages', unit:''},
+  hnCum: {label:'New Snow HN, Accumulated', unit:'cm'}
+};
+/* ---- Groups on at load: a ?groups= link, else this device's saved default, else Group 1 (Banff VS).
+   See assets/default-groups.js. Enable the rest from the group chips. */
+const ALL_GROUPS = Object.keys(GROUP_LABELS).map(Number);
+let groupFilter = new Set(WxDefaultGroups.initial(ALL_GROUPS));
+let selected = new Set(STATIONS.filter(s=>groupFilter.has(s.group)).map(s=>s.stationId));
+/* "All" on the main range control requests the station's full archived history. There's
+   no fixed upper bound on how far back FTS360 archives go, so this is a generous sentinel
+   (10 years) rather than a real duration — /api/fts is asked to return everything it has. */
+const ALL_HOURS = 87600;
+/* Japan page: dates are Japan days (UTC+9). Names kept from the Rockies page. */
+const MST_OFFSET_MS = -9*3600*1000;
+function mstMidnightUtc(y,m,d){return new Date(Date.UTC(y,m,d,0,0,0,0)+MST_OFFSET_MS);}
+function todayMstMidnight(){const now=new Date(); const mstMs=now.getTime()-MST_OFFSET_MS; const mst=new Date(mstMs); return mstMidnightUtc(mst.getUTCFullYear(), mst.getUTCMonth(), mst.getUTCDate());}
+function isoDateFromMstMidnight(dt){const mstMs=dt.getTime()-MST_OFFSET_MS; const mst=new Date(mstMs); const y=mst.getUTCFullYear(); const m=String(mst.getUTCMonth()+1).padStart(2,'0'); const d=String(mst.getUTCDate()).padStart(2,'0'); return y+'-'+m+'-'+d;}
+function mstMidnightFromIso(iso){const parts=iso.split('-').map(Number); return mstMidnightUtc(parts[0], parts[1]-1, parts[2]);}
+let viewRange = (function(){const to=new Date(); return {from:new Date(to.getTime()-72*3600000), to:to, preset:72};})();
+function viewHours(){return Math.max(1, Math.round((viewRange.to.getTime()-viewRange.from.getTime())/3600000));}
+Object.defineProperty(window,'hours',{get:function(){return viewHours();}, configurable:true});
+let metric = 'selectedAvg';
+let lassoActive = false;
+let cache = {};
+let trendChart, windRoseChart, gustChart, hsCompareChart;
+const snowState = {};
+const SNOW_CARD_RANGES = [[24,'Last 24 hours'],[72,'Last 72 hours'],[168,'Last 7 days'],[336,'Last 14 days'],[720,'Last 30 days']];
+/* U Sask research stations, added for their radiation (Ben, 24 Nov 2026). Ben, 25 Nov: left out of the 24 hour
+   summaries (station cards, table, AI summary) and the precip graphs (averages HW, HN accumulated, HW trend,
+   card HN/HW); their cards show radiation and snow height only. */
+const SUMMARY_PRECIP_EXCLUDED_IDS = new Set();
+const SNOW_GRAPH_EXCLUDED_IDS = new Set();
+/* Every station is drawn alike in the wind views (none is at alpine elevation). */
+const WIND_DEFAULT_IDS = new Set();
+
+function cssVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim()}
+function chartTextColors(){return {text:cssVar('--color-text-muted')||'#5c6a70', grid:'rgba(128,128,128,0.15)'}}
+const ELEV_MIN_ALL = Math.floor(Math.min(...STATIONS.map(s=>s.elevation))/50)*50;
+const ELEV_MAX_ALL = Math.ceil(Math.max(...STATIONS.map(s=>s.elevation))/50)*50;
+let elevMin = ELEV_MIN_ALL, elevMax = ELEV_MAX_ALL;
+const ELEV_BANDS = [
+  {label:'All', min:ELEV_MIN_ALL, max:ELEV_MAX_ALL},
+  {label:'Valley < 500 m', min:ELEV_MIN_ALL, max:490},
+  {label:'Foothills 500\u20131200 m', min:500, max:1190},
+  {label:'Alpine \u2265 1200 m (model)', min:1200, max:ELEV_MAX_ALL}
+];
+function inElevBand(s){return s.elevation>=elevMin && s.elevation<=elevMax;}
+function visibleStations(){return STATIONS.filter(s=>groupFilter.has(s.group) && inElevBand(s));}
+function elevPct(v){return ((v-ELEV_MIN_ALL)/(ELEV_MAX_ALL-ELEV_MIN_ALL))*100;}
+function renderElevControls(){
+  const lo=document.getElementById('elevMin'), hi=document.getElementById('elevMax');
+  lo.value=elevMin; hi.value=elevMax;
+  document.getElementById('elevRangeLabel').textContent=`${elevMin}\u2013${elevMax} m`;
+  const fill=document.getElementById('elevTrackFill');
+  fill.style.left=elevPct(elevMin)+'%';
+  fill.style.width=Math.max(0,elevPct(elevMax)-elevPct(elevMin))+'%';
+  document.querySelectorAll('#elevBandRow .chip').forEach(c=>{
+    const b=ELEV_BANDS[Number(c.dataset.band)];
+    c.classList.toggle('active', b.min===elevMin && b.max===elevMax);
+  });
+}
+function applyElevFilter(){
+  STATIONS.filter(s=>!inElevBand(s)).forEach(s=>selected.delete(s.stationId));
+  renderElevControls();
+  renderStationList();
+  refreshMarkers();
+  loadAndRender();
+}
+function initElevControls(){
+  const lo=document.getElementById('elevMin'), hi=document.getElementById('elevMax');
+  [lo,hi].forEach(el=>{el.min=ELEV_MIN_ALL; el.max=ELEV_MAX_ALL; el.step=10;});
+  const row=document.getElementById('elevBandRow');
+  ELEV_BANDS.forEach((b,i)=>{
+    const btn=document.createElement('button');
+    btn.className='chip'; btn.textContent=b.label; btn.dataset.band=i;
+    btn.addEventListener('click',()=>{elevMin=b.min; elevMax=b.max; applyElevFilter();});
+    row.appendChild(btn);
+  });
+  lo.addEventListener('input',()=>{
+    elevMin=Math.min(Number(lo.value), elevMax-10);
+    renderElevControls(); renderStationList(); refreshMarkers();
+  });
+  hi.addEventListener('input',()=>{
+    elevMax=Math.max(Number(hi.value), elevMin+10);
+    renderElevControls(); renderStationList(); refreshMarkers();
+  });
+  [lo,hi].forEach(el=>el.addEventListener('change',applyElevFilter));
+  renderElevControls();
+}
+
+function markerIcon(color,active){const size=active?18:14; return L.divIcon({className:'',html:`<div style="width:${size}px;height:${size}px;border-radius:50%;background:${color};border:2px solid ${active?'#fff':'rgba(255,255,255,0.7)'};box-shadow:0 1px 4px rgba(0,0,0,0.4);"></div>`,iconSize:[size,size],iconAnchor:[size/2,size/2]})}
+
+const map=L.map('map',{zoomControl:true});
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap contributors',maxZoom:16}).addTo(map);
+const markerLayer=L.layerGroup().addTo(map);
+const markers={};
+
+
+STATIONS.filter(s=>s.latitude!=null&&s.longitude!=null).forEach(s=>{
+  const m=L.marker([s.latitude,s.longitude],{icon:markerIcon(s.color,selected.has(s.stationId)),title:s.name,alt:s.name}).addTo(markerLayer);
+  const groupTag=' · Group '+s.group+' · '+(GROUP_LABELS[s.group]||'');
+  m.bindPopup(`<strong>${s.name}</strong><br><span style="color:${cssVar('--color-text-muted')};font-size:12px;">${s.park} · ${s.elevation} m${groupTag}</span>`);
+  m.on('click',()=>toggleStation(s.stationId));
+  markers[s.stationId]=m;
+  snowState[s.stationId]={metric:'snowHeight',hours:24};
+});
+
+/* Markers are added to / removed from the layer group rather than hidden with CSS,
+   so filtered-out stations are genuinely absent from the map on first paint too. */
+function refreshMarkers(){
+  STATIONS.filter(s=>markers[s.stationId]).forEach(s=>{
+    const m=markers[s.stationId];
+    const visible=groupFilter.has(s.group) && inElevBand(s);
+    m.setIcon(markerIcon(s.color,selected.has(s.stationId)));
+    const onMap=markerLayer.hasLayer(m);
+    if(visible && !onMap) markerLayer.addLayer(m);
+    else if(!visible && onMap) markerLayer.removeLayer(m);
+  });
+  fitVisibleStations();
+}
+function fitVisibleStations(){
+  const pts=visibleStations().filter(s=>s.latitude!=null&&s.longitude!=null).map(s=>[s.latitude,s.longitude]);
+  if(!pts.length) return;
+  map.fitBounds(L.latLngBounds(pts),{padding:[30,30]});
+}
+
+function toggleStation(id){
+  if(selected.has(id)) selected.delete(id); else selected.add(id);
+  renderStationList();
+  refreshMarkers();
+  loadAndRender();
+}
+
+function renderStationList(){
+  /* Keep keyboard focus on the same station row when the list is rebuilt. */
+  const ae=document.activeElement, focusSid=(ae&&ae.classList&&ae.classList.contains('station-item'))?ae.dataset.sid:null;
+  const list=document.getElementById('stationList');
+  list.innerHTML='';
+  const vis=visibleStations();
+  const countEl=document.getElementById('stationCountLabel');
+  if(countEl)countEl.textContent=vis.length;
+  vis.forEach(s=>{
+    const active=selected.has(s.stationId);
+    const div=document.createElement('div');
+    div.className='station-item'+(active?' active':'');
+    const status=FTS_LIVE_STATUS[s.stationId];
+    const liveDot=status==='live'?'<span class="live-dot ok" title="Archive observations loaded"></span>':status==='error'?'<span class="live-dot warn" title="Archive observations unavailable"></span>':'';
+    const noFeedTag=s.noFeed?'<span class="mono st-badge st-badge-warn" title="Not published to FTS360 agency 450 — no data source yet">no feed</span>':'';
+    const provTag=(s.provisional&&!s.noFeed)?'<span class="mono st-badge st-badge-prov" title="Position and elevation are provisional — please confirm">prov</span>':'';
+    const badge=`${liveDot}<span class="mono st-badge">G${s.group}</span>${noFeedTag}${provTag}`;
+    div.innerHTML=`<span class="station-swatch" style="background:${s.color}"></span><span class="station-info"><div class="station-name">${s.name}${badge}</div><div class="station-meta">${s.park} · ${s.elevation} m</div></span><span class="station-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span>`;
+    div.tabIndex=0; div.setAttribute('role','button'); div.setAttribute('aria-pressed',active?'true':'false');
+    div.addEventListener('click',()=>toggleStation(s.stationId));
+    div.dataset.sid=s.stationId;
+    div.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleStation(s.stationId);}});
+    list.appendChild(div);
+  });
+  if(focusSid){const n=list.querySelector('[data-sid="'+CSS.escape(focusSid)+'"]'); if(n) n.focus({preventScroll:true});}
+  if(typeof updateMobileBadge==='function') updateMobileBadge();
+}
+
+const lasso=L.lasso(map,{intersect:true});
+document.getElementById('lassoBtn').addEventListener('click',e=>{
+  lassoActive=!lassoActive;
+  e.currentTarget.classList.toggle('active',lassoActive);
+  document.getElementById('mapHint').classList.toggle('visible',lassoActive);
+  if(lassoActive)lasso.enable(); else lasso.disable();
+});
+map.on('lasso.finished',event=>{
+  const ids=event.layers.map(l=>{for(const id in markers){if(markers[id]===l)return id}}).filter(id=>id!==undefined)
+    .filter(id=>{const s=STATIONS.find(x=>x.stationId===id); return s && groupFilter.has(s.group) && inElevBand(s);});
+  /* Lasso is a replacement selection: clear everything, then add only captured stations. */
+  selected.clear();
+  ids.forEach(id=>selected.add(id));
+  lassoActive=false;
+  document.getElementById('lassoBtn').classList.remove('active');
+  document.getElementById('mapHint').classList.remove('visible');
+  renderStationList();
+  refreshMarkers();
+  loadAndRender();
+});
+
+document.querySelectorAll('.group-chip').forEach(chip=>chip.classList.toggle('active',groupFilter.has(Number(chip.dataset.group))));
+const renderDefaultGroups=WxDefaultGroups.bindControl(document.getElementById('defaultGroupsRow'),ALL_GROUPS,()=>groupFilter,g=>GROUP_LABELS[g]);
+document.querySelectorAll('.group-chip').forEach(chip=>chip.addEventListener('click',()=>{
+  const g=Number(chip.dataset.group);
+  if(groupFilter.has(g)){
+    if(groupFilter.size===1)return;
+    groupFilter.delete(g);
+    chip.classList.remove('active');
+    STATIONS.filter(s=>s.group===g).forEach(s=>selected.delete(s.stationId));
+  }else{
+    groupFilter.add(g);
+    chip.classList.add('active');
+    // Turning a group on selects its stations (within the elevation filter); turning it off removes them.
+    STATIONS.filter(s=>s.group===g && inElevBand(s)).forEach(s=>selected.add(s.stationId));
+  }
+  renderDefaultGroups();
+  renderStationList();
+  refreshMarkers();
+  loadAndRender();
+}));
+
+function updateHoursLabel(){
+  const hrs=viewHours();
+  const days=hrs/24;
+  const labelEl=document.getElementById('hoursLabel');
+  const fd=document.getElementById('fromDate');
+  const td=document.getElementById('toDate');
+  document.querySelectorAll('.chip[data-hours]').forEach(c=>c.classList.remove('active'));
+  if(viewRange.preset){
+    const p=viewRange.preset;
+    const presetMap={6:'Last 6 hours',24:'Last 1 day',36:'Last 36 hours',48:'Last 48 hours',72:'Last 72 hours',96:'Last 96 hours',168:'Last 7 days',240:'Last 10 days',480:'Last 20 days',720:'Last 30 days',1440:'Last 60 days',2160:'Last 90 days',4320:'Last 180 days',8640:'Last 360 days',87600:'All archived data'};
+    labelEl.textContent = presetMap[p] || ('Last '+p+' hours');
+    document.querySelectorAll('.chip[data-hours]').forEach(c=>{ if(Number(c.dataset.hours)===p) c.classList.add('active'); });
+    if(fd) fd.value='';
+    if(td) td.value='';
+  } else {
+    const endInclusive=new Date(viewRange.to.getTime()-86400000);
+    const fromLabel=isoDateFromMstMidnight(viewRange.from);
+    const toLabel=isoDateFromMstMidnight(endInclusive);
+    let dur;
+    if(days>=2) dur=Math.round(days)+' days';
+    else dur=hrs+' hours';
+    labelEl.textContent = fromLabel+' to '+toLabel+' JST ('+dur+')';
+    if(fd) fd.value=isoDateFromMstMidnight(viewRange.from);
+    if(td) td.value=isoDateFromMstMidnight(endInclusive);
+  }
+}
+function setPresetRange(hoursBack){
+  const to=new Date();
+  const from=new Date(to.getTime()-hoursBack*3600000);
+  viewRange={from:from, to:to, preset:hoursBack};
+  updateHoursLabel();
+  loadAndRender();
+}
+function setAbsoluteRange(fromIso,toIsoInclusive){
+  const from=mstMidnightFromIso(fromIso);
+  const toInclusive=mstMidnightFromIso(toIsoInclusive);
+  const to=new Date(toInclusive.getTime()+86400000);
+  if(to.getTime()<=from.getTime()){return;}
+  viewRange={from:from, to:to};
+  updateHoursLabel();
+  loadAndRender();
+}
+document.querySelectorAll('.chip[data-hours]').forEach(function(chip){chip.addEventListener('click',function(){setPresetRange(Number(chip.dataset.hours));});});
+document.getElementById('fromDate').addEventListener('change',function(e){var toVal=document.getElementById('toDate').value; if(!e.target.value||!toVal) return; setAbsoluteRange(e.target.value, toVal);});
+document.getElementById('toDate').addEventListener('change',function(e){var fromVal=document.getElementById('fromDate').value; if(!fromVal||!e.target.value) return; setAbsoluteRange(fromVal, e.target.value);});
+document.getElementById('mainMetricSelect').addEventListener('change',e=>{metric=e.target.value; metricChosen=true; renderAll();});
+document.getElementById('refreshBtn').addEventListener('click',()=>{cache={}; Object.keys(cacheHours).forEach(k=>delete cacheHours[k]); loadAndRender();});
+document.getElementById('selectAllBtn').addEventListener('click',()=>{visibleStations().forEach(s=>selected.add(s.stationId)); renderStationList(); refreshMarkers(); loadAndRender();});
+document.getElementById('clearBtn').addEventListener('click',()=>{selected.clear(); renderStationList(); refreshMarkers(); renderAll();});
+
+const FTS_LIVE_STATUS = {};
+function parseFTSCsv(text){
+  const lines = text.split(/\r?\n/).filter(l=>l.length>0);
+  if(lines.length<2) return [];
+  const headerLine = lines[0];
+  const headers = headerLine.split(',').map(h=>h.replace(/^"|"$/g,''));
+  let dataStart = 1;
+  const secondCols = lines[1] ? lines[1].split(',') : [];
+  if(secondCols.length===headers.length && !/\d{4}-\d{2}-\d{2}/.test(lines[1])){ dataStart = 2; }
+  const rows = [];
+  for(let i=dataStart;i<lines.length;i++){
+    const raw = lines[i];
+    if(!raw) continue;
+    const cells = [];
+    let cur='', inQuotes=false;
+    for(let c=0;c<raw.length;c++){
+      const ch = raw[c];
+      if(ch==='"'){ inQuotes=!inQuotes; continue; }
+      if(ch===',' && !inQuotes){ cells.push(cur); cur=''; continue; }
+      cur+=ch;
+    }
+    cells.push(cur);
+    const row = {};
+    headers.forEach((h,idx)=>{ row[h]=cells[idx]; });
+    rows.push(row);
+  }
+  return rows;
+}
+function ftsRowToRecord(row){
+  const num = v=>{ if(v===undefined||v===null||v==='') return null; const n=parseFloat(v); return isNaN(n)?null:n; };
+  const dateVal = row['Date'] || row['date'] || row['DateTime'] || row['Timestamp'];
+  if(!dateVal) return null;
+  const rec = { measurementDateTime: dateVal };
+  const temp = num(row['Temp']) ?? num(row['TA']) ?? num(row['TA2']);
+  if(temp!=null) rec.airTempAvg = temp;
+  const snow = num(row['HS']) ?? num(row['SDcm']) ?? num(row['SD']) ?? num(row['SD2']) ?? num(row['Depth']);
+  if(snow!=null) rec.snowHeight = snow;
+  const newSnow = num(row['Rn_1']) ?? num(row['SW']);
+  if(newSnow!=null) rec.newSnow = newSnow;
+const precipIncr =
+  num(row['PC_1']) ??
+  num(row['PC1']) ??
+  num(row['Rain']) ??
+  num(row['Rainfall']) ??
+  num(row['PrecipIncrement']) ??
+  num(row['Precipitation Increment']);
+
+if (precipIncr != null) rec.precipIncr = precipIncr;
+
+const precipTotal =
+  num(row['PC']) ??
+  num(row['Precip']) ??
+  num(row['PrecipTotal']) ??
+  num(row['Precip Total']) ??
+  num(row['Precipitation Total']) ??
+  num(row['Accumulated Precipitation']);
+
+if (precipTotal != null) rec.precipTotal = precipTotal;
+  const wspd = num(row['Wspd']);
+  if(wspd!=null) rec.windSpeedAvg = wspd;
+  const gust = num(row['Mx_Spd']);
+  if(gust!=null) rec.windSpeedGust = gust;
+  const wdir = num(row['Dir']) ?? num(row['Mx_Dir']);
+  if(wdir!=null) rec.windDirAvg = wdir;
+  const rh = num(row['Rh']) ?? num(row['RH']);
+  if(rh!=null) rec.relativeHumidity = rh;
+  return rec;
+}
+/* ---- Sensor validation ----
+   Centralized cleanup applied to every station record as soon as it's fetched (live or
+   fallback snapshot), so every downstream reading — HS, HN24, HW, and HW24 alike — is
+   built from validated data rather than each consumer re-implementing its own checks.
+   Three kinds of bad readings are rejected per field:
+     1. Negative values on fields that are physically non-negative.
+     2. Implausible values outside a generous physical range for the Rockies.
+     3. Abrupt jumps between consecutive readings that a real sensor couldn't produce.
+   A rejected value is nulled out on the record (not the whole record dropped), so a
+   station with one bad field on an otherwise-good observation still contributes its
+   other fields. */
+const SENSOR_PLAUSIBLE_RANGE = {
+  snowHeight:  [0, 600],
+  newSnow:     [0, 50],
+  precipIncr:  [0, 50],
+  precipTotal: [0, 5000]
+};
+const SENSOR_MAX_STEP = {
+  snowHeight: 30
+};
+const SNOW_HEIGHT_ZERO_NOISE_CM=5;
+function sanitizeRecords(records){
+  const sorted=(records||[]).slice().sort((a,b)=>new Date(a.measurementDateTime)-new Date(b.measurementDateTime));
+  let prevSnowHeight=null;
+  sorted.forEach(rec=>{
+    let hs=numOf(rec.snowHeight);
+    /* Bare ground: the HS sensor reads a few cm either side of zero. Readings down to
+       -SNOW_HEIGHT_ZERO_NOISE_CM are taken as 0 cm instead of being rejected. */
+    if(Number.isFinite(hs) && hs<0 && hs>=-SNOW_HEIGHT_ZERO_NOISE_CM){hs=0; rec.snowHeight=0;}
+    if(Number.isFinite(hs)){
+      const [lo,hi]=SENSOR_PLAUSIBLE_RANGE.snowHeight;
+      if(hs<lo || hs>hi || (prevSnowHeight!=null && Math.abs(hs-prevSnowHeight)>SENSOR_MAX_STEP.snowHeight)) rec.snowHeight=null;
+      else prevSnowHeight=hs;
+    } else rec.snowHeight=null;
+    const hn=numOf(rec.newSnow);
+    if(Number.isFinite(hn)){
+      const [lo,hi]=SENSOR_PLAUSIBLE_RANGE.newSnow;
+      if(hn<lo || hn>hi) rec.newSnow=null;
+    } else rec.newSnow=null;
+    const hwi=numOf(rec.precipIncr);
+    if(Number.isFinite(hwi)){
+      const [lo,hi]=SENSOR_PLAUSIBLE_RANGE.precipIncr;
+      if(hwi<lo || hwi>hi) rec.precipIncr=null;
+    } else rec.precipIncr=null;
+    const hwt=numOf(rec.precipTotal);
+    if(Number.isFinite(hwt)){
+      const [lo,hi]=SENSOR_PLAUSIBLE_RANGE.precipTotal;
+      if(hwt<lo || hwt>hi) rec.precipTotal=null;
+    } else rec.precipTotal=null;
+  });
+  return sorted;
+}
+async function fetchFTS360Station(id, hrs){
+  const url = `/api/jma?station=${encodeURIComponent(id)}&hours=${hrs}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Proxy error: ' + res.status);
+  const recs=sanitizeRecords(await res.json());
+  /* No precip gauge: the feed's "new snow" and precip fields are the gauge increment and read a flat 0, so HN comes from depth. */
+  if(HN_FROM_DEPTH_IDS.has(id)) recs.forEach(r=>{r.newSnow=null; r.precipIncr=null; r.precipTotal=null;});
+  return recs;
+}
+const cacheHours = {};
+function requestHours(){
+  // Return the number of hours from now back to viewRange.from, so the archive
+  // fetch covers the full absolute range. windowedData() then trims to [from,to).
+  const now=Date.now();
+  const spanMs=Math.max(now - viewRange.from.getTime(), viewRange.to.getTime() - viewRange.from.getTime());
+  return Math.max(1, Math.ceil(spanMs/3600000));
+}
+async function fetchStation(id, hrs){
+  try{
+    const archive = await fetchFTS360Station(id, hrs);
+    FTS_LIVE_STATUS[id]='live';
+    return archive;
+  }catch(e){
+    console.warn('JMA fetch failed for', id, e.message);
+    FTS_LIVE_STATUS[id]='error';
+    return [];
+  }
+}
+async function loadAndRender(){
+  const ids=Array.from(selected);
+  if(ids.length===0){renderAll(); return;}
+  const need=requestHours();
+  await Promise.all(ids.map(async id=>{
+    const want=HN_GAUGE_CHECK_IDS.has(id)?Math.max(need,60):need; // the gauge check looks back up to 36 h before HN24's window
+    if(!cache[id] || (cacheHours[id]||0) < want){
+      cache[id]=await fetchStation(id, want);
+      cacheHours[id]=want;
+    }
+  }));
+  /* Neighbour gauges for pair cards (only when the whole pair is selected). */
+  await Promise.all(ids.filter(id=>PAIR_NEIGHBOUR_HW[id] && PAIR_BY_ID[id] && PAIR_BY_ID[id].ids.every(p=>selected.has(p))).map(async id=>{
+    const nid=PAIR_NEIGHBOUR_HW[id].id;
+    if(!cache[nid] || (cacheHours[nid]||0) < 24){
+      cache[nid]=await fetchStation(nid, 24);
+      cacheHours[nid]=24;
+    }
+  }));
+  renderStationList(); renderAll();
+}
+function timeUnitFor(h){return h<=48?'hour':h<=720?'day':h<=2160?'week':'month';}
+function axisBounds(h){if(h===undefined){return {min:new Date(viewRange.from.getTime()), max:new Date(viewRange.to.getTime())};} const end=new Date(); const start=new Date(end.getTime()-h*3600*1000); return {min:start, max:end};}
+function filterSnowSpikes(records, key){
+  const out=[];
+  let prev=null;
+  records.forEach(d=>{
+    const v=d[key];
+    if(v==null){ out.push(d); return; }
+    if(prev===null || Math.abs(v-prev)<=30){ out.push(d); prev=v; }
+  });
+  return out;
+}
+function deriveNewSnowFromDepth(records){
+  const depthRecords=records.filter(d=>Number.isFinite(numOf(d.snowHeight))&&Number.isFinite(new Date(d.measurementDateTime).getTime()));
+  let previousIndex=0;
+  return depthRecords.map((record,index)=>{
+    const timestamp=new Date(record.measurementDateTime).getTime();
+    const target=timestamp-24*3600*1000;
+    while(previousIndex+1<index&&new Date(depthRecords[previousIndex+1].measurementDateTime).getTime()<=target) previousIndex++;
+    const previous=depthRecords[previousIndex];
+    if(index===0||new Date(previous.measurementDateTime).getTime()>target) return null;
+    const value=Number(record.snowHeight)-Number(previous.snowHeight);
+    if(!Number.isFinite(value) || value<0 || value>50) return null;
+    return {measurementDateTime:record.measurementDateTime,newSnow:value};
+  }).filter(Boolean);
+}
+function windowedData(id,h){const arr=cache[id]||[]; if(h===undefined){const from=viewRange.from.getTime(); const to=viewRange.to.getTime(); return arr.filter(function(d){var t=new Date(d.measurementDateTime).getTime(); return t>=from && t<to;});} const cutoff=Date.now()-h*3600*1000; return arr.filter(function(d){return new Date(d.measurementDateTime).getTime()>=cutoff;});}
+function chartTextColors(){return {text:cssVar('--color-text-muted'), grid:cssVar('--color-divider')}}
+function renderAll(){const ids=Array.from(selected); const empty=document.getElementById('emptyState'), dataView=document.getElementById('dataView'); if(ids.length===0){empty.style.display='flex'; dataView.style.display='none'; return;} empty.style.display='none'; dataView.style.display='block'; renderKPIs(ids); renderHighLow(ids); renderTrend(ids); renderHsCompare(ids); renderWindRose(ids); renderGust(ids); renderGustPeak(ids); renderSnowCards(ids);}
+/* ---- HS comparison chart: validated snow-depth trace for every selected station, overlaid on one chart. ---- */
+function renderHsCompare(ids){
+  const canvas=document.getElementById('hsCompareChart');
+  if(!canvas) return;
+  const bounds=axisBounds();
+  let earliestData=null;
+  const eligibleIds=ids.filter(id=>!SNOW_GRAPH_EXCLUDED_IDS.has(id));
+  const datasets=eligibleIds.map(id=>{
+    const s=STATIONS.find(x=>x.stationId===id);
+    const raw=filterSnowSpikes(windowedData(id,hours).filter(d=>Number.isFinite(numOf(d.snowHeight))),'snowHeight');
+    if(raw.length){ const t=new Date(raw[0].measurementDateTime).getTime(); if(earliestData===null||t<earliestData) earliestData=t; }
+    const data=raw.filter(d=>Number.isFinite(numOf(d.snowHeight))).map(d=>({x:new Date(d.measurementDateTime), y:Number(d.snowHeight)}));
+    return data.length ? {label:s.name, data, borderColor:s.color, backgroundColor:s.color+'22', borderWidth:2, pointRadius:0, tension:.25, fill:false} : null;
+  }).filter(Boolean);
+  const windowLabel=document.getElementById('hoursLabel').textContent.toLowerCase();
+  let subText=`Validated HS, cm · ${windowLabel} window`;
+  if(earliestData===null) subText += ' · no snow-depth data available for the selected stations in this range';
+  document.getElementById('hsCompareSub').textContent=subText;
+  const c=chartTextColors();
+  const unit=timeUnitFor(hours);
+  if(hsCompareChart) hsCompareChart.destroy();
+  hsCompareChart=new Chart(canvas,{type:'line',data:{datasets},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:false},plugins:{legend:{display:false}},scales:{
+    x:{type:'time',min:bounds.min,max:bounds.max,time:{unit},ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid}},
+    y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid},title:{display:true,text:'cm',color:c.text}}
+  }}});
+  document.getElementById('hsCompareLegend').innerHTML=datasets.map(ds=>`<span class="legend-item"><span class="legend-dot" style="background:${ds.borderColor}"></span>${ds.label}</span>`).join('') || `<span class="legend-item" style="color:var(--color-text-faint);">No stations with valid HS data are selected in this range</span>`;
+  if(datasets.length) bindLegendToggles(hsCompareChart,[...document.getElementById('hsCompareLegend').children],datasets.map(ds=>ds.label),'hs-compare');
+}
+/* ---- Freshness + 24h summary helpers ---- */
+function numOf(v){ return (v===null||v===undefined||v==='') ? NaN : Number(v); }
+function latestRecord(id){const arr=cache[id]||[]; for(let i=arr.length-1;i>=0;i--){const t=new Date(arr[i].measurementDateTime).getTime(); if(Number.isFinite(t)) return arr[i];} return null;}
+/* Newest record in the window that carries a real value for `field`. Some AB Env
+   stations log every 15 min but only fill air temperature on the :00 row, so the
+   newest record overall often has no temperature at all. Returning the record (not
+   just the value) lets the caller stamp the reading with its own observation time. */
+function latestWithin(id,field,h=24){const arr=windowedData(id,h); for(let i=arr.length-1;i>=0;i--){ if(Number.isFinite(numOf(arr[i][field]))) return arr[i];} return null;}
+function ageMinutes(rec){if(!rec) return null; const t=new Date(rec.measurementDateTime).getTime(); if(!Number.isFinite(t)) return null; return Math.max(0,(Date.now()-t)/60000);}
+function freshnessClass(rec){const age=ageMinutes(rec); if(age===null) return 'fresh-unknown'; return age<=150?'fresh-ok':'fresh-stale';}
+/* Shows the observation time only. Recency is conveyed by colour, never by an age label. */
+function freshnessText(rec){
+  const age=ageMinutes(rec);
+  if(age===null) return 'No observation';
+  return siteTime.format(rec.measurementDateTime,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+}
+/* No precip gauge, so their "new snow" and precip fields (the gauge increment) read a flat 0: their HN
+   graphs and storm timing come from the snow depth sensor. Mirrors HN_FROM_DEPTH_IDS in assets/snow-stations.js. */
+const HN_FROM_DEPTH_IDS = new Set();
+/* Gauge stations with no working snow depth sensor: no HN24, HST or HS (HW unchanged).
+   Mirrors NO_SNOW_SENSOR_IDS in assets/snow-stations.js. */
+const NO_SNOW_SENSOR_IDS = new Set(["jma-16281","jma-16272","jma-14157","jma-12451","jma-12607","jma-12596","jma-48146","jmamodel-annupuri","jmamodel-asahidake","jmamodel-happo","jmamodel-karamatsu"]);
+/* HN24: the sum of the hourly HN over the last 24 h, for every station (Ben, 30 Oct 2026). Hourly HN comes
+   from HS: a 3 h running median of the depth, with each rise of 2 cm or more above the last reference level
+   counted as new snow, and settlement lowering the reference (the feeds' "new snow" fields are gauge increments,
+   not snow). Mirrors newSnow24h / hnIntervals in assets/hst.js and assets/pair-comparison-data.js.
+   No HS, or an excluded HS trace, means no HN24 and no HST. */
+/* Gauge-checked HN (Ben, 3-4 Nov 2026): at these gauge stations a depth rise (3 h running median) counts as
+   new snow only when the gauge logged 0.2 mm or more in the 6 h before it (up to 2 h after), or the RDPS
+   forecast expected 1 mm or more over that window (the gauge is then suspect); while the gauge looks stuck a
+   rise counts unless RDPS was dry (under 0.2 mm). Mirrors HN_GAUGE_CHECK_IDS / gaugeCheckedCredits in
+   assets/pair-comparison-data.js, which does the work once that module and the RDPS forecast (assets/rdps.js)
+   have loaded. */
+/* Every station whose HN comes from its depth sensor is checked (Ben, 5 Nov 2026); those with no gauge
+   (HN_NO_GAUGE_IDS) count a depth rise unless RDPS was dry (under 0.2 mm): RDPS is the last resort (Ben, 8 Dec 2026). */
+/* Japan page: HN from depth alone (no RDPS here). */
+const HN_GAUGE_CHECK_IDS = new Set();
+const HN_NO_GAUGE_IDS = new Set();
+const hnGaugeState={};
+let hnGaugeRerender=false;
+function hnGaugeNote(id){
+  const g=HN_GAUGE_CHECK_IDS.has(id)?hnGaugeState[id]:null;
+  if(g==='offline') return 'HW gauge not reporting (flat for days while RDPS forecast precipitation), so a depth rise counts as HN unless RDPS forecast it dry';
+  if(g==='rdps') return 'Part of this HN counted because RDPS forecast precipitation the HW gauge did not record';
+  if(g==='forecast') return HN_NO_GAUGE_IDS.has(id)?'':'No HW gauge data, so a depth rise counts as HN unless RDPS forecast it dry';
+  if(g==='missing'&&HN_NO_GAUGE_IDS.has(id)) return 'No RDPS forecast, so HN is from depth only';
+  return g&&g!=='ok'?(g==='stuck'?'HW gauge looks stuck (flat while the depth rose)':'No HW gauge data')+', so HN is from depth only':'';
+}
+function hnGaugeFlag(id){ const g=hnGaugeState[id]; return g==='rdps'||g==='forecast'||g==='offline'?'RDPS check':'depth only'; }
+/* RDPS forecast points for a gauge-checked station: points or null, undefined while loading (onReady runs then). */
+function rdpsInline(id,onReady){
+  if(!HN_GAUGE_CHECK_IDS.has(id)) return null;
+  if(!rdpsMod){ rdpsReady.then(()=>{ if(rdpsMod.rdpsNow(id,onReady)!==undefined&&onReady) onReady(); }); return undefined; }
+  return rdpsMod.rdpsNow(id,onReady);
+}
+function newSnow24h(id){
+  if(SNOW_GRAPH_EXCLUDED_IDS.has(id) || NO_SNOW_SENSOR_IDS.has(id)) return null;
+  const now=Date.now(), from=now-24*3600000;
+  if(HN_GAUGE_CHECK_IDS.has(id)){
+    const rerender=()=>{ hnGaugeRerender=false; const ids=Array.from(selected); if(ids.length){ renderKPIs(ids); renderHighLow(ids); } };
+    if(!pairData){
+      if(!hnGaugeRerender){ hnGaugeRerender=true; pairDataReady.then(rerender); }
+      return null;
+    }
+    const forecast=rdpsInline(id,()=>{ if(!hnGaugeRerender){ hnGaugeRerender=true; setTimeout(rerender,0); } });
+    if(forecast===undefined) return null;
+    const all=cache[id]||[];
+    const depth=filterSnowSpikes(all.filter(d=>{const v=numOf(d.snowHeight), t=new Date(d.measurementDateTime).getTime(); return Number.isFinite(v)&&v>=0&&v<=600&&t>from-36*3600000&&t<=now;}),'snowHeight');
+    const r=pairData.hnIntervals(depth.map(d=>({...d,newSnow:null})),from,now,1,{gaugeCheck:true,gaugeRecords:all,forecast});
+    hnGaugeState[id]=r.gauge;
+    return r.total;
+  }
+  const depth=filterSnowSpikes(windowedData(id,30).filter(d=>{const v=numOf(d.snowHeight); return Number.isFinite(v)&&v>=0&&v<=600;}),'snowHeight')
+    .map(d=>({x:new Date(d.measurementDateTime).getTime(),y:Number(d.snowHeight)}))
+    .filter(p=>Number.isFinite(p.x)&&p.x>from-6*3600000&&p.x<=now).sort((a,b)=>a.x-b.x);
+  let lo=0, hi=0, ref=null, last=null, seen=false, total=0, below=null, low=null, settling=false;
+  for(let i=0;i<depth.length;i++){
+    const x=depth[i].x;
+    while(depth[lo].x<x-5400000) lo++;
+    while(hi+1<depth.length&&depth[hi+1].x<=x+5400000) hi++;
+    const ys=depth.slice(lo,hi+1).map(p=>p.y).sort((a,b)=>a-b), m=ys.length>>1;
+    const y=ys.length%2?ys[m]:(ys[m-1]+ys[m])/2;
+    if(last!==null && x-last>5400000){ ref=null; below=null; settling=false; } // a gap of over 90 min resets the reference
+    last=x;
+    /* A dip lowers the reference only once it has lasted 3 h (DIP_HOLD_H in assets/pair-comparison-data.js, Ben 24 Nov 2026). */
+    if(ref===null) ref=y;
+    else if(y<ref){ if(below===null){below=x; low=y;} else low=Math.min(low,y); if(settling||x-below>=3*3600000){ ref=low; settling=true; } }
+    else if(y===ref&&settling){}
+    else if((below=null, settling=false, y-ref>=2)){ if(x>from && y-ref<=50) total+=y-ref; ref=y; }
+    if(x>from) seen=true;
+  }
+  return seen ? Math.round(total*10)/10 : null;
+}
+/* HS = the most recent usable snow depth / height-of-snow observation.
+   Stations excluded from the snow graphs are also excluded here because their
+   snow-height traces are not considered meaningful for operational display. */
+function snowHeight24h(id){
+  if(SNOW_GRAPH_EXCLUDED_IDS.has(id) || NO_SNOW_SENSOR_IDS.has(id)) return null;
+  const depth=filterSnowSpikes(
+    windowedData(id,24).filter(d=>Number.isFinite(numOf(d.snowHeight))),
+    'snowHeight'
+  );
+  if(!depth.length) return null;
+  const value=Number(depth[depth.length-1].snowHeight);
+  return (!Number.isFinite(value) || value<0 || value>600) ? null : value;
+}
+/* ---- HW24 · 24h accumulated precipitation from the gauge total (PC), in mm ----
+   These stations carry a precipitation gauge rather than a usable snow sensor, so the
+   banner reports HW24 instead of 24h new snow and their accumulation graph is HW in mm.
+   PC is a running season total, so HW is the sum of the positive step changes; that
+   ignores the drop that happens when the gauge is serviced and emptied. */
+/* Stations without a snow depth sensor report HW24. */
+const HW24_IDS = new Set(["jma-16281","jma-16272","jma-14157","jma-12451","jma-12607","jma-12596","jma-48146","jmamodel-annupuri","jmamodel-asahidake","jmamodel-happo","jmamodel-karamatsu"]);
+/* Whole groups can be HW24 too. The Jasper VS stations are precipitation-gauge sites,
+   so their banner reports HW24 in mm rather than a snow depth the gauges cannot measure. */
+const HW24_GROUPS = new Set([4]);
+/* AB Env gauges report BOTH an accumulated precipitation total and a snow depth.
+   Their graph cards offer HW (mm) and Snow height, defaulting to HW. */
+const DUAL_METRIC_IDS = new Set();
+/* These stations have no precipitation gauge at all, so any precipIncr/precipTotal
+   values present in their records are not meaningful and HW24 should show as a dash. */
+const NO_PRECIP_GAUGE_IDS = new Set();
+function usesHW24(id){
+  if(HW24_IDS.has(id)) return true;
+  const s=STATION_BY_ID[id];
+  return !!s && HW24_GROUPS.has(s.group);
+}
+const PC_MAX_STEP = 50; /* mm in one interval — larger jumps are treated as sensor noise */
+/* Accumulate from a running season total (PC / Precip) by summing its positive steps,
+   which ignores the drop when a gauge is serviced and emptied. */
+function accumFromTotal(records){
+  const pts=records.filter(d=>Number.isFinite(numOf(d.precipTotal)));
+  const out=[]; let total=0, prev=null;
+  pts.forEach(d=>{
+    const v=numOf(d.precipTotal);
+    if(prev!==null){ const step=v-prev; if(step>=0 && step<=PC_MAX_STEP) total+=step; }
+    prev=v;
+    out.push({measurementDateTime:d.measurementDateTime, hw:Math.round(total*100)/100});
+  });
+  return out;
+}
+/* Accumulate from per-interval rainfall (Rn_1), which some loggers report instead of,
+   or alongside, a running total. */
+function accumFromIncrements(records){
+  const pts=records.filter(d=>Number.isFinite(numOf(d.precipIncr)));
+  const out=[]; let total=0;
+  pts.forEach(d=>{
+    const v=numOf(d.precipIncr);
+    if(v>=0 && v<=PC_MAX_STEP) total+=v;
+    out.push({measurementDateTime:d.measurementDateTime, hw:Math.round(total*100)/100});
+  });
+  return out;
+}
+function precipAccumSeries(records){
+  const fromTotal=accumFromTotal(records);
+  const fromIncr=accumFromIncrements(records);
+  if(!fromTotal.length) return fromIncr;
+  if(!fromIncr.length) return fromTotal;
+  /* A running total pinned at zero while the increments move means the total is dead or
+     has been zeroed (Ranger Creek), so the increments are the trustworthy source. */
+  const endTotal=fromTotal[fromTotal.length-1].hw;
+  const endIncr=fromIncr[fromIncr.length-1].hw;
+  return (endTotal===0 && endIncr>0) ? fromIncr : fromTotal;
+}
+function hw24(id){
+  if(NO_PRECIP_GAUGE_IDS.has(id)) return null;
+  const series=precipAccumSeries(windowedData(id,24));
+  if(series.length<2) return null;
+  const total=series[series.length-1].hw;
+  return (!Number.isFinite(total) || total<0 || total>150) ? null : total;
+}
+function peakGust24h(id){
+  const vals=windowedData(id,24).map(d=>numOf(d.windSpeedGust)).filter(Number.isFinite);
+  return vals.length?Math.max(...vals):null;
+}
+function avgWind24h(id){
+  const vals=windowedData(id,24).map(d=>numOf(d.windSpeedAvg)).filter(Number.isFinite);
+  if(!vals.length) return null;
+  return vals.reduce((a,b)=>a+b,0)/vals.length;
+}
+/* ---- Paired stations in the current-conditions banner ---- */
+const STATION_PAIRS = [];
+/* Stations whose 24h new-snow or 24h average-wind figure is not meaningful and is hidden. */
+const HIDE_SNOW_IDS = new Set();
+const HIDE_WIND_IDS = new Set(["jma-16272","jma-16126","jma-14157","jma-12471","jma-12607","jma-48097","jma-48146"]);
+/* Neighbour gauges shown in a pair card (Ben, 8 Nov 2026): Simpson has no precip gauge, so the
+   Simpson card shows Vermillion Crossing's HW24 beside Simpson Lower's HN24. Fetched with the pair. */
+const PAIR_NEIGHBOUR_HW = {};
+const PAIR_BY_ID = (()=>{const m={}; STATION_PAIRS.forEach(p=>p.ids.forEach(id=>{m[id]=p;})); return m;})();
+function stationSummary(id){
+  const s=STATIONS.find(x=>x.stationId===id);
+  const tempRec=latestWithin(id,'airTempAvg',24);
+  const rec=tempRec||latestRecord(id);
+  return {
+    station:s,
+    record:rec,
+    temp:tempRec?Number(tempRec.airTempAvg):null,
+    snow:newSnow24h(id),
+    hw:usesHW24(id)?hw24(id):null,
+    wind:avgWind24h(id)
+  };
+}
+function kpiBodyHTML(sum,inPair){
+  const id=sum.station.stationId;
+  const stats=[];
+  if(usesHW24(id)){
+    stats.push(`<span class="kpi-stat"><span class="kpi-stat-label">HW24${dkTag(sum.station.model?'interp':'raw',true)}</span><span class="kpi-stat-value">${sum.hw!==null?sum.hw.toFixed(1)+' mm':'—'}</span></span>`);
+  } else if(!HIDE_SNOW_IDS.has(id)){
+    stats.push(`<span class="kpi-stat"><span class="kpi-stat-label">New snow 24h<span class="dk-tag dk-interp dk-mini" title="Interpreted: worked out by the site's rules or a model from the raw readings, not measured directly.">I</span></span><span class="kpi-stat-value">${sum.snow!==null?sum.snow.toFixed(1)+' cm':'—'}</span></span>`);
+  }
+  const neighbour=inPair?PAIR_NEIGHBOUR_HW[id]:null;
+  if(neighbour){
+    const nhw=hw24(neighbour.id);
+    const ns=STATION_BY_ID[neighbour.id];
+    stats.push(`<span class="kpi-stat"${ns?` title="${ns.name} precip gauge, ${ns.elevation} m"`:''}><span class="kpi-stat-label">${neighbour.label}<span class="dk-tag dk-raw dk-mini" title="Raw: read straight from the station sensors or a field observation. Bad readings are filtered out; totals, averages and peaks of raw readings stay raw.">R</span></span><span class="kpi-stat-value">${nhw!==null?nhw.toFixed(1)+' mm':'—'}</span></span>`);
+  }
+  if(!HIDE_WIND_IDS.has(id)){
+    stats.push(`<span class="kpi-stat"><span class="kpi-stat-label">Avg wind 24h</span><span class="kpi-stat-value">${sum.wind!==null?sum.wind.toFixed(1)+' km/h':'—'}</span></span>`);
+  }
+  const statsHTML=stats.length
+    ? `<div class="kpi-stats" style="grid-template-columns:${stats.length===1?'1fr':'1fr 1fr'};">${stats.join('')}</div>`
+    : '';
+  return `<div class="kpi-value mono">${sum.temp!==null?sum.temp.toFixed(1):'—'}<span class="unit">°C</span></div>`+
+    `<div class="freshness ${freshnessClass(sum.record)}">${freshnessText(sum.record)}</div>`+
+    statsHTML;
+}
+function renderKPIs(ids){
+  ids=ids.filter(id=>!SUMMARY_PRECIP_EXCLUDED_IDS.has(id));
+  const row=document.getElementById('kpiRow');
+  row.innerHTML='';
+  const done=new Set();
+  ids.forEach(id=>{
+    if(done.has(id)) return;
+    const pair=PAIR_BY_ID[id];
+    const partners=pair?pair.ids.filter(pid=>ids.includes(pid)):[];
+
+    /* Paired stations share one card, ordered highest elevation first. */
+    if(pair && partners.length>1){
+      partners.sort((a,b)=>{
+        const sa=STATIONS.find(x=>x.stationId===a), sb=STATIONS.find(x=>x.stationId===b);
+        return sb.elevation-sa.elevation;
+      });
+      partners.forEach(pid=>done.add(pid));
+      const summaries=partners.map(stationSummary);
+      const card=document.createElement('div');
+      card.className='kpi kpi-pair';
+      card.dataset.pairIds=pair.ids.join(',');
+      card.style.background=`linear-gradient(90deg, ${summaries[0].station.color}14, ${summaries[summaries.length-1].station.color}14), var(--color-surface-offset)`;
+      card.innerHTML=`<div class="kpi-pair-title">${pair.label}</div>`+
+        `<div class="kpi-pair-body">`+
+        summaries.map(sum=>
+          `<div class="kpi-pair-item" style="border-left:3px solid ${sum.station.color};">`+
+            `<div class="kpi-label">${sum.station.name} · ${sum.station.elevation} m</div>`+
+            kpiBodyHTML(sum,true)+
+          `</div>`
+        ).join('')+
+        `</div>`;
+      row.appendChild(card);
+      return;
+    }
+
+    /* Unpaired, or the only selected half of a pair. */
+    done.add(id);
+    const sum=stationSummary(id);
+    const k=document.createElement('div');
+    k.className='kpi';
+    k.style.borderLeft=`3px solid ${sum.station.color}`;
+    k.innerHTML=`<div class="kpi-label">${sum.station.name} · ${sum.station.elevation} m</div>`+kpiBodyHTML(sum);
+    row.appendChild(k);
+  });
+}
+function renderHighLow(ids){
+  ids=ids.filter(id=>!SUMMARY_PRECIP_EXCLUDED_IDS.has(id));
+  const body=document.getElementById('highLowBody');
+  body.innerHTML='';
+  ids.forEach(id=>{
+    const s=STATIONS.find(x=>x.stationId===id);
+    const data=windowedData(id,24).filter(d=>d.airTempAvg!==undefined&&d.airTempAvg!==null);
+    const latest=data.length?data[data.length-1]:null;
+    const high=data.length?Math.max(...data.map(d=>d.airTempAvg)):null;
+    const low=data.length?Math.min(...data.map(d=>d.airTempAvg)):null;
+    const latestVal=latest?latest.airTempAvg:null;
+    const rec=latest||latestRecord(id);
+    const hw=hw24(id);
+    const hn=newSnow24h(id);
+    const hs=snowHeight24h(id);
+    const wind=avgWind24h(id);
+    const gust=peakGust24h(id);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:8px;height:8px;border-radius:50%;background:${s.color};display:inline-block;"></span>${s.name}</span></td>`+
+      `<td class="hl-compact ${freshnessClass(rec)}">${freshnessText(rec)}</td>`+
+      `<td class="hl-compact">${s.elevation} m</td>`+
+      `<td class="hl-focus">${high!==null?high.toFixed(1)+'°C':'—'}</td>`+
+      `<td class="hl-focus">${low!==null?low.toFixed(1)+'°C':'—'}</td>`+
+      `<td class="hl-focus">${latestVal!==null?latestVal.toFixed(1)+'°C':'—'}</td>`+
+      `<td class="hl-focus">${hw!==null?hw.toFixed(1)+' mm':'—'}</td>`+
+      `<td class="hl-focus"${hnGaugeNote(id)?` title="${hnGaugeNote(id)}"`:''}>${hn!==null?hn.toFixed(1)+' cm':'—'}${hnGaugeNote(id)?`<span class="hn-gauge-flag">${hnGaugeFlag(id)}</span>`:''}</td>`+
+      (hn!==null?`<td class="hl-focus" data-hst-id="${id}">…</td>`:`<td class="hl-focus">—</td>`)+
+      `<td class="hl-focus">${hs!==null?hs.toFixed(1)+' cm':'—'}</td>`+
+      `<td class="hl-focus">${wind!==null?wind.toFixed(1)+' km/h':'—'}</td>`+
+      `<td class="hl-focus">${gust!==null?gust.toFixed(1)+' km/h':'—'}</td>`;
+    body.appendChild(tr);
+  });
+  window.fillHst?.();
+  /* Temperature inversion warning above the table (assets/inversion-note.js). */
+  window.inversionNoteIds=ids; window.fillInversionNote?.();
+}
+/* ---- Selected-station averages: mean temperature, mean wind and mean precipitation across the
+   stations currently selected, combined on one chart. Each station is first reduced to one value per
+   time bucket so a station reporting every 15 min does not outweigh an hourly one. Precipitation is
+   the mean of the per-station HW increments (stations without a gauge are excluded), accumulated. */
+const AVG_PRECIP_MIN_MM=1.5;
+function selectedAverageSeries(ids,bucketMs){
+  const key=t=>Math.floor(t/bucketMs)*bucketMs;
+  const temp=new Map(), wind=new Map(), precip=new Map(), dirVec=new Map();
+  const add=(map,k,id,v)=>{let b=map.get(k); if(!b){b=new Map(); map.set(k,b);} const s=b.get(id)||{sum:0,n:0}; s.sum+=v; s.n++; b.set(id,s);};
+  const precipIds=[];
+  ids.forEach(id=>{
+    const rows=windowedData(id);
+    rows.forEach(d=>{const t=new Date(d.measurementDateTime).getTime(); if(!Number.isFinite(t)) return; const k=key(t);
+      const a=numOf(d.airTempAvg); if(Number.isFinite(a)&&a>-60&&a<50) add(temp,k,id,a);
+      const w=numOf(d.windSpeedAvg); if(Number.isFinite(w)&&w>=0&&w<250){ add(wind,k,id,w);
+        /* Speed-weighted vector sum of direction for the bucket (all selected stations). */
+        const dir=numOf(d.windDirAvg); if(Number.isFinite(dir)&&dir>=0&&dir<=360&&w>0){const r=dir*Math.PI/180; const v=dirVec.get(k)||{x:0,y:0}; v.x+=w*Math.sin(r); v.y+=w*Math.cos(r); dirVec.set(k,v);} }});
+    if(NO_PRECIP_GAUGE_IDS.has(id)||SUMMARY_PRECIP_EXCLUDED_IDS.has(id)) return;
+    const acc=precipAccumSeries(rows); if(acc.length<2) return; precipIds.push(id);
+    for(let i=1;i<acc.length;i++){const inc=acc[i].hw-acc[i-1].hw; if(!Number.isFinite(inc)||inc<0||inc>50) continue; const t=new Date(acc[i].measurementDateTime).getTime(); const k=key(t); let b=precip.get(k); if(!b){b=new Map(); precip.set(k,b);} b.set(id,(b.get(id)||0)+inc);}
+  });
+  const meanOf=map=>[...map.entries()].sort((a,b)=>a[0]-b[0]).map(([k,b])=>{const vals=[...b.values()].map(s=>s.sum/s.n); return {x:new Date(k+bucketMs/2),y:Math.round(vals.reduce((p,q)=>p+q,0)/vals.length*10)/10,n:vals.length};});
+  const keys=[...new Set([...precip.keys()])].sort((a,b)=>a-b); let running=0;
+  const precipLine=precipIds.length?keys.map(k=>{const b=precip.get(k); running+=precipIds.reduce((s,id)=>s+(b.get(id)||0),0)/precipIds.length; return {x:new Date(k+bucketMs/2),y:Math.round(running*10)/10};}):[];
+  /* Wind arrows: mean direction every 4 h (thinned on long ranges), same convention as the average-wind chart. */
+  const arrowStep=bucketMs>3600000?null:windArrowStepHours(hours);
+  const windPts=meanOf(wind).map(p=>{const k=p.x.getTime()-bucketMs/2; const v=dirVec.get(k); let dir=null; if(v&&(v.x||v.y)){dir=Math.atan2(v.x,v.y)*180/Math.PI; if(dir<0) dir+=360;} return {...p,dir,arrow:dir!==null&&(arrowStep===null||isWindArrowTime(k,arrowStep))};});
+  /* Gauge noise adds up to a millimetre or so on dry days, so an average total of 1.5 mm or less
+     over the window is not drawn. */
+  const precipHidden=precipLine.length>0&&precipLine[precipLine.length-1].y<=AVG_PRECIP_MIN_MM;
+  return {temp:meanOf(temp),wind:windPts,precip:precipHidden?[]:precipLine,precipCount:precipIds.length,precipHidden};
+}
+function renderTrendAverage(ids,bounds,windowHours){
+  const bucketMs=(windowHours>24*21?24:1)*3600000;
+  const s=selectedAverageSeries(ids,bucketMs);
+  const c=chartTextColors(), font={family:"'Work Sans', sans-serif",size:11};
+  const colors={temp:'#d9534f',wind:'#2f7fb8',precip:'#3a9d5d'};
+  const windowLabel=document.getElementById('hoursLabel').textContent.toLowerCase();
+  document.getElementById('trendTitle').textContent='Selected-Station Averages';
+  document.getElementById('trendSub').textContent=`Mean of ${ids.length} selected station${ids.length===1?'':'s'} · ${bucketMs>3600000?'daily':'hourly'} means · ${windowLabel} window`+(s.temp.length||s.wind.length||s.precip.length?'':' · no data available in this range');
+  if(trendChart) trendChart.destroy();
+  trendChart=new Chart(document.getElementById('trendChart'),{type:'line',data:{datasets:[
+    {label:'Avg air temperature (°C)',data:s.temp,yAxisID:'yTemp',borderColor:colors.temp,backgroundColor:colors.temp+'22',borderWidth:2,pointRadius:0,tension:.25,fill:false},
+    {label:'Avg wind speed (km/h)',data:s.wind,yAxisID:'yWind',arrowColor:colors.wind,borderColor:colors.wind,backgroundColor:colors.wind+'22',borderWidth:2,pointRadius:0,tension:.25,fill:false},
+    {label:'Avg precipitation HW (mm, accumulated)',data:s.precip,yAxisID:'yPrecip',borderColor:colors.precip,backgroundColor:colors.precip+'33',borderWidth:2,pointRadius:0,tension:.1,fill:'origin',stepped:false}
+  ]},plugins:[windArrowPlugin],options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>{const d=ctx.raw; const unit=ctx.dataset.yAxisID==='yTemp'?' °C':ctx.dataset.yAxisID==='yWind'?' km/h':' mm'; return `${ctx.dataset.label.split(' (')[0]}: ${d.y}${unit}${d.dir!=null?` · from ${Math.round(d.dir)}°`:''}${d.n?` (${d.n} stn)`:''}`;}}}},
+    scales:{x:{type:'time',min:bounds.min,max:bounds.max,time:{unit:timeUnitFor(windowHours)},ticks:{color:c.text,font},grid:{color:c.grid}},
+      yTemp:{display:'auto',position:'right',title:{display:true,text:'°C',color:colors.temp,font},ticks:{color:colors.temp,font},grid:{color:c.grid}},
+      yWind:{display:'auto',position:'right',beginAtZero:true,title:{display:true,text:'km/h',color:colors.wind,font},ticks:{color:colors.wind,font},grid:{drawOnChartArea:false}},
+      yPrecip:{display:'auto',position:'right',beginAtZero:true,min:0,title:{display:true,text:'mm',color:colors.precip,font},ticks:{color:colors.precip,font},grid:{drawOnChartArea:false}}}}});
+  document.getElementById('trendLegend').innerHTML=[['temp','Avg air temperature (°C)'],['wind','Avg wind speed (km/h) · arrows show direction the wind blows toward'],['precip',`Avg precipitation HW, accumulated (mm) · ${s.precipCount} gauge${s.precipCount===1?'':'s'}${s.precipHidden?` · not shown: ${AVG_PRECIP_MIN_MM} mm or less`:''}`]].map(([k,l])=>`<span class="legend-item"><span class="legend-dot" style="background:${colors[k]}"></span>${l}</span>`).join('');
+  bindLegendToggles(trendChart,[...document.getElementById('trendLegend').children],['temp','wind','precip'],'trend-avg');
+}
+/* ---- New snow HN, accumulated (Ben, 31 Oct 2026): its own menu choice, one line per selected station
+   (not averaged). Hourly HN uses the 24 h summary's HN24 rule: HS with a 3 h running median, each rise of
+   2 cm or more (the feeds' "new snow" fields are ignored), via hnIntervals in assets/pair-comparison-data.js.
+   Stations with no working depth sensor, or an excluded HS trace, have no HN24 and are left out. */
+function hnCumAvailable(id){return !SUMMARY_PRECIP_EXCLUDED_IDS.has(id)&&!SNOW_GRAPH_EXCLUDED_IDS.has(id)&&!NO_SNOW_SENSOR_IDS.has(id);}
+function renderTrendHnCum(ids,bounds,windowHours){
+  const c=chartTextColors(), font={family:"'Work Sans', sans-serif",size:11};
+  const windowLabel=document.getElementById('hoursLabel').textContent.toLowerCase();
+  document.getElementById('trendTitle').textContent='New Snow HN, Accumulated';
+  if(trendChart){trendChart.destroy(); trendChart=null;}
+  document.getElementById('trendLegend').innerHTML='';
+  if(!pairData){
+    document.getElementById('trendSub').textContent='Loading…';
+    pairDataReady.then(()=>{ if(metric==='hnCum'&&selected.size) renderTrend(Array.from(selected)); });
+    return;
+  }
+  const from=bounds.min.getTime(), to=bounds.max.getTime(), step=windowHours>24*21?24:1;
+  const datasets=[], shown=[];
+  ids.filter(hnCumAvailable).forEach(id=>{
+    const s=STATIONS.find(x=>x.stationId===id);
+    const depth=filterSnowSpikes((cache[id]||[]).filter(d=>{const t=new Date(d.measurementDateTime).getTime(), v=numOf(d.snowHeight); return t>from-6*3600000&&t<=to&&Number.isFinite(v)&&v>=0&&v<=600;}),'snowHeight');
+    if(!depth.length) return;
+    const forecast=rdpsInline(id,()=>{ if(metric==='hnCum'&&selected.size) renderTrend(Array.from(selected)); });
+    const r=pairData.hnIntervals(depth.map(d=>({...d,newSnow:null})),from,to,step,{gaugeCheck:HN_GAUGE_CHECK_IDS.has(id),gaugeRecords:cache[id]||[],forecast:forecast||null});
+    if(r.total===null) return;
+    datasets.push({label:s.name,data:r.cumulative,borderColor:s.color,backgroundColor:s.color+'22',borderWidth:2,pointRadius:0,tension:0,fill:false,spanGaps:false});
+    shown.push({id,s,total:r.total});
+  });
+  const left=ids.length-shown.length;
+  document.getElementById('trendSub').textContent=`HN from snow depth, HN24 rule · ${step>1?'daily':'hourly'} steps · ${windowLabel} window`+(shown.length?'':' · no depth data in this range')+(left?` · ${left} station${left===1?'':'s'} without a working depth sensor not shown`:'');
+  trendChart=new Chart(document.getElementById('trendChart'),{type:'line',data:{datasets},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:false},
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${ctx.raw.y} cm`}}},
+    scales:{x:{type:'time',min:bounds.min,max:bounds.max,time:{unit:timeUnitFor(windowHours)},ticks:{color:c.text,font},grid:{color:c.grid}},
+      /* Scale on the right-hand side (Ben, 12 Dec 2026). */
+      y:{position:'right',beginAtZero:true,min:0,title:{display:true,text:'cm',color:c.text,font},ticks:{color:c.text,font},grid:{color:c.grid}}}}});
+  document.getElementById('trendLegend').innerHTML=shown.map(({s,total})=>`<span class="legend-item"><span class="legend-dot" style="background:${s.color}"></span>${s.name} · ${total.toFixed(1)} cm</span>`).join('');
+  bindLegendToggles(trendChart,[...document.getElementById('trendLegend').children],shown.map(x=>x.id),'trend-hn');
+}
+/* Opening choice (Ben, 31 Oct 2026): the averages, unless the selected stations' mean HN24 (the 24 h
+   summary's figure) is over 3 cm, when the menu opens on New snow HN, accumulated. Made once, on the
+   first render with data; picking from the menu ends it.
+   Gauge-checked stations (HN_GAUGE_CHECK_IDS) have no HN24 until the pair-data module and the RDPS
+   back check have loaded, so the choice waits for them (8 Nov 2026: it was being made with those HN24
+   still null, so the pane never opened on HN). */
+const OPEN_ON_HN_CM=3;
+let metricChosen=false, openingWait=false;
+function hnOpeningPending(id){
+  if(!hnCumAvailable(id)||!HN_GAUGE_CHECK_IDS.has(id)) return false;
+  return !pairData||!rdpsMod||rdpsMod.rdpsNow(id)===undefined;
+}
+function chooseOpeningMetric(ids){
+  if(metricChosen||!ids.some(id=>(cache[id]||[]).length)) return;
+  const pending=ids.filter(hnOpeningPending);
+  if(pending.length){
+    if(!openingWait){
+      openingWait=true;
+      Promise.all([pairDataReady,rdpsReady]).then(()=>Promise.all(pending.map(id=>rdpsMod.rdpsFor(id)))).catch(()=>{}).then(()=>{
+        openingWait=false;
+        if(!metricChosen&&selected.size) renderTrend(Array.from(selected));
+      });
+    }
+    return;
+  }
+  metricChosen=true;
+  const hn=ids.filter(id=>!SUMMARY_PRECIP_EXCLUDED_IDS.has(id)).map(newSnow24h).filter(v=>v!==null);
+  const mean=hn.length?hn.reduce((p,q)=>p+q,0)/hn.length:0;
+  if(mean>OPEN_ON_HN_CM){ metric='hnCum'; document.getElementById('mainMetricSelect').value='hnCum'; }
+}
+/* Raw vs interpreted markers (Ben, 2026-11-12); styles in assets/data-kind.css. */
+const DATA_KIND={raw:['Raw','R',"Raw: read straight from the station sensors or a field observation. Bad readings are filtered out; totals, averages and peaks of raw readings stay raw."],interp:['Interpreted','I',"Interpreted: worked out by the site\'s rules or a model from the raw readings, not measured directly."]};
+function dkTag(kind,mini){const k=DATA_KIND[kind]; return `<span class="dk-tag dk-${kind}${mini?' dk-mini':''}" title="${k[2]}">${mini?k[1]:k[0]}</span>`;}
+/* HN is derived from the depth sensor by the HN24 rules, so any HN view is interpreted; the rest are sensor readings. */
+function metricDataKind(m){return (m==='hnCum'||m==='hnHourly'||m==='newSnow')?'interp':'raw';}
+/* Tags only on snow and precip values (Ben, 2026-11-12): temperature, wind, RH and the mixed averages view carry none. */
+const TAGGED_TREND_METRICS=new Set(['snowHeight','precipTotal','hnCum']);
+function setTrendKind(m){const el=document.getElementById('trendKind'); if(el) el.innerHTML=TAGGED_TREND_METRICS.has(m)?dkTag(metricDataKind(m)):'';}
+function renderTrend(ids){chooseOpeningMetric(ids); setTrendKind(metric); if(metric==='precipTotal'||metric==='hnCum') ids=ids.filter(id=>!SUMMARY_PRECIP_EXCLUDED_IDS.has(id)); if(metric==='hnCum'){renderTrendHnCum(ids,axisBounds(),hours);return;} if(metric==='selectedAvg'){renderTrendAverage(ids,axisBounds(),hours);return;} const meta=METRIC_META[metric]; const bounds=axisBounds(); let earliestData=null; const datasets=ids.map(id=>{const s=STATIONS.find(x=>x.stationId===id); let raw; if(metric==='precipTotal'){raw=precipAccumSeries(windowedData(id)).map(d=>({measurementDateTime:d.measurementDateTime, precipTotal:d.hw}));} else {raw=windowedData(id).filter(d=>d[metric]!==undefined&&d[metric]!==null); if(metric==='snowHeight') raw=filterSnowSpikes(raw.filter(d=>Number.isFinite(numOf(d.snowHeight))),'snowHeight');} if(raw.length){const t=new Date(raw[0].measurementDateTime).getTime(); if(earliestData===null||t<earliestData) earliestData=t;} const data=raw.map(d=>({x:new Date(d.measurementDateTime),y:d[metric]})); return {label:s.name,data,borderColor:s.color,backgroundColor:s.color+'22',borderWidth:2,pointRadius:0,tension:.25,fill:false};}); const coverageMs=earliestData!==null?(bounds.max.getTime()-earliestData):0; const coverageHrs=coverageMs/3600000; const windowLabel=document.getElementById('hoursLabel').textContent.toLowerCase(); let subText=`Hourly observations · ${windowLabel} window`; if(earliestData!==null && coverageHrs < hours-1){subText += ` · only ${coverageHrs<24?Math.round(coverageHrs)+'h':Math.round(coverageHrs/24)+'d'} of data available in this range`;} else if(earliestData===null){subText += ' · no data available in this range';} document.getElementById('trendTitle').textContent=meta.label+' Trend'; document.getElementById('trendSub').textContent=subText; const c=chartTextColors(); if(trendChart)trendChart.destroy(); const yOpts=(metric==='snowHeight'||metric==='precipTotal')?{beginAtZero:true,min:0}:{}; const unit=timeUnitFor(hours); trendChart=new Chart(document.getElementById('trendChart'),{type:'line',data:{datasets},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:false},plugins:{legend:{display:false}},scales:{x:{type:'time',min:bounds.min,max:bounds.max,time:{unit},ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid}},y:Object.assign({position:'right',ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid}},yOpts)}}}); document.getElementById('trendLegend').innerHTML=ids.map(id=>{const s=STATIONS.find(x=>x.stationId===id); return `<span class="legend-item"><span class="legend-dot" style="background:${s.color}"></span>${s.name}</span>`}).join(''); bindLegendToggles(trendChart,[...document.getElementById('trendLegend').children],ids,'trend-stations');}
+function windFocusIds(ids){const hi=ids.filter(id=>WIND_DEFAULT_IDS.has(id)); return hi.length?hi:ids;}
+/* Wind rose and OGRS wind classes: assets/wind-rose.js (shared with /long-term/). */
+const OGRS_WIND_CLASSES=window.WindRose.CLASSES;
+const ogrsWindClass=window.WindRose.classFor;
+function buildWindRoseDatasets(ids){ids=windFocusIds(ids); const recs=[]; ids.forEach(id=>windowedData(id).forEach(d=>recs.push(d))); return window.WindRose.count(recs,'windDirAvg','windSpeedAvg');}
+function renderWindRose(ids){
+  const canvas=document.getElementById('windRoseChart');
+  if(windRoseChart){try{windRoseChart.destroy();}catch(e){}windRoseChart=null;}
+  if(canvas._windRoseCleanup){canvas._windRoseCleanup();canvas._windRoseCleanup=null;}
+  canvas._windRoseCleanup=window.WindRose.render(canvas,buildWindRoseDatasets(ids),chartTextColors());
+}
+/* Wind-direction arrows: assets/wind-arrows.js (shared with /long-term/). */
+const windArrowImage=window.WindArrows.image;
+const windArrowPlugin=window.WindArrows.plugin;
+const windArrowStepHours=window.WindArrows.stepHours;
+const isWindArrowTime=window.WindArrows.isArrowTime;
+function renderGust(ids){
+  const c=chartTextColors();
+  const focusIds=windFocusIds(ids);
+  const datasets=[];
+  ids.forEach(id=>{
+    const s=STATIONS.find(x=>x.stationId===id);
+    const focused=focusIds.includes(id);
+    const data=windowedData(id).filter(d=>d.windSpeedAvg!=null);
+    if(data.length){
+      const arrowStep=windArrowStepHours(viewHours());
+      const points=data.map(d=>{const t=new Date(d.measurementDateTime); const dir=numOf(d.windDirAvg); return {x:t,y:d.windSpeedAvg,dir:Number.isFinite(dir)&&dir>=0&&dir<=360?dir:null,arrow:isWindArrowTime(t.getTime(),arrowStep)};});
+      const arrowColor=focused?s.color:s.color+'88';
+      datasets.push({
+        label:s.name,
+        data:points,
+        borderColor:focused?s.color:s.color+'55',
+        backgroundColor:focused?s.color+'22':s.color+'11',
+        borderWidth:focused?2.4:1.2,
+        arrowColor:arrowColor,
+        pointRadius:0,
+        pointHoverRadius:3,
+        tension:.2,
+        fill:false
+      });
+    }
+  });
+  if(gustChart) gustChart.destroy();
+  gustChart=new Chart(document.getElementById('gustChart'),{
+    type:'line',
+    data:{datasets},
+    plugins:[windArrowPlugin],
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      interaction:{mode:'nearest',intersect:false},
+      plugins:{legend:{position:'bottom',onClick:keepOneLegendClick,labels:{color:c.text,font:{size:9},boxWidth:8,boxHeight:2}},tooltip:{callbacks:{label:ctx=>{const p=ctx.raw||{}; const d=p.dir!=null?` · from ${Math.round(p.dir)}°`:''; return `${ctx.dataset.label}: ${Number(ctx.parsed.y).toFixed(1)} km/h${d}`;}}}},
+      scales:{
+        x:{type:'time',min:axisBounds().min,max:axisBounds().max,time:{unit:timeUnitFor(viewHours())},ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid}},
+        y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid},title:{display:true,text:'km/h',color:c.text}}
+      }
+    }
+  });
+}
+let gustPeakChart;
+function renderGustPeak(ids){
+  const c=chartTextColors();
+  const focusIds=windFocusIds(ids);
+  const datasets=[];
+  const missing=[];
+  ids.forEach(id=>{
+    const s=STATIONS.find(x=>x.stationId===id);
+    const focused=focusIds.includes(id);
+    const data=windowedData(id).filter(d=>Number.isFinite(numOf(d.windSpeedGust)));
+    if(data.length){
+      datasets.push({
+        label:s.name,
+        data:data.map(d=>({x:new Date(d.measurementDateTime),y:numOf(d.windSpeedGust)})),
+        borderColor:focused?s.color:s.color+'55',
+        backgroundColor:focused?s.color+'22':s.color+'11',
+        borderWidth:focused?2.4:1.2,
+        pointRadius:0,
+        tension:.2,
+        fill:false
+      });
+    } else {
+      missing.push(s.name);
+    }
+  });
+  const note=document.getElementById('gustPeakNote');
+  if(note){
+    note.textContent = datasets.length
+      ? (missing.length?`No gust data reported by: ${missing.join(', ')}`:'')
+      : 'No gust measurements available for the selected stations and time range.';
+  }
+  if(gustPeakChart) gustPeakChart.destroy();
+  gustPeakChart=new Chart(document.getElementById('gustPeakChart'),{
+    type:'line',
+    data:{datasets},
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      interaction:{mode:'nearest',intersect:false},
+      plugins:{legend:{position:'bottom',onClick:keepOneLegendClick,labels:{color:c.text,font:{size:9},boxWidth:8,boxHeight:2}}},
+      scales:{
+        x:{type:'time',min:axisBounds().min,max:axisBounds().max,time:{unit:timeUnitFor(viewHours())},ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid}},
+        y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid},title:{display:true,text:'Gust km/h',color:c.text}}
+      }
+    }
+  });
+}
+function snowLabel(h){if(h>=ALL_HOURS)return 'All archived data'; if(h<24)return `Last ${h} hours`; if(h===24)return 'Last 24 hours'; if(h<24*31)return `Last ${Math.round(h/24)} days`; if(h<24*370)return `Last ${Math.round(h/24)} days`; const months=(h/24/30).toFixed(1).replace('.0',''); return `Last ${months} months`;}
+/* New snow (HN) and HW views for the station cards (Ben, 31 Oct 2026): hourly bars plus a dotted
+   cumulative line (running sum of the hourly values over the selected range), drawn with the paired panes' rules:
+   hourly HN from HS (3 h running median, each rise of 2 cm or more; the feeds' "new snow" fields are ignored)
+   and hourly HW from the gauge, via hnIntervals / hwIntervals in assets/pair-comparison-data.js.
+   These replace the old "New snow (24h depth change)" line, the old HW accumulation line and the separate
+   "per hour" options. Bars and line take the station's elevation-band colour: Alpine blue, Treeline yellow,
+   Below treeline green. */
+const HOURLY_METRICS = new Map([['hnHourly','New snow HN (cm)'],['hwHourly','HW (mm)']]);
+/* Earlier menu values map onto the combined views. */
+/* Cards show raw readings only (Ben, 2026-11-12): the interpreted New snow HN view was removed, so old HN choices open on snow height. */
+const LEGACY_SNOW_METRICS = {newSnow:'snowHeight',hnHourly:'snowHeight',precipTotal:'hwHourly'};
+let pairData=null;
+const pairDataReady=import('/assets/pair-comparison-data.js').then(m=>(pairData=m));
+let rdpsMod=null;
+const rdpsReady=import('/assets/rdps.js').then(m=>(rdpsMod=m));
+/* Snowpack radiation view (Ben, 24 Nov 2026): net shortwave, net longwave and net radiation in W/m2 at the
+   stations that send all four components (U Sask Peyto Moraine, Helen Creek). See assets/radiation.js. */
+let radMod=null;
+const radReady=import('/assets/radiation.js').then(m=>(radMod=m));
+const RADIATION_LABEL='Radiation (W/m²)';
+function hasRadiationRecords(records){return records.some(d=>['swIn','swOut','lwIn','lwOut'].every(f=>Number.isFinite(numOf(d[f]))));}
+function themeIsDark(){const t=document.documentElement.dataset.theme; return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);}
+function radiationConfig(id,hours,fontSize,enlarged){
+  if(!radMod) return null;
+  const to=Date.now(), c=chartTextColors();
+  return radMod.radiationChartConfig({records:cache[id]||[],from:to-hours*3600000,to,hours,fontSize,enlarged,theme:themeIsDark()?'dark':'light',
+    text:c.text,grid:c.grid,netColor:cssVar('--color-text')||c.text,
+    formatTime:ms=>siteTime.format(ms,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})});
+}
+function drawRadiationCardChart(id){
+  const ctx=document.getElementById('snowChart-'+id);
+  if(!ctx) return;
+  const cfg=radiationConfig(id,snowState[id].hours,11,false);
+  if(!cfg){ radReady.then(()=>drawSnowChart(id)); return; }
+  if(snowCharts[id]) snowCharts[id].destroy();
+  snowCharts[id]=new Chart(ctx,cfg);
+}
+const HOURLY_BAND_COLORS={light:['#2a78d6','#d39000','#008300'],dark:['#3987e5','#c98500','#008300']};
+function hourlyBandColor(elevation){
+  const t=document.documentElement.dataset.theme;
+  const key=t==='light'?'light':(t==='dark'||matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
+  return HOURLY_BAND_COLORS[key][elevation>=1200?0:elevation>=500?1:2];
+}
+function hourlyAvailable(id,metric,records){
+  if(metric==='hnHourly') return !NO_SNOW_SENSOR_IDS.has(id)&&!SNOW_GRAPH_EXCLUDED_IDS.has(id)&&records.some(d=>{const v=numOf(d.snowHeight); return Number.isFinite(v)&&v>=0&&v<=600;});
+  if(metric==='hwHourly') return !NO_PRECIP_GAUGE_IDS.has(id)&&records.some(d=>Number.isFinite(numOf(d.precipTotal))||Number.isFinite(numOf(d.precipIncr)));
+  return false;
+}
+/* The views a station's menu offers, in menu order. Shared by the card and its enlarged view. */
+function snowMetricOptions(id,records){
+  const isHW=usesHW24(id), dual=DUAL_METRIC_IDS.has(id);
+  const hasSnowHeight=(!isHW||dual)&&records.some(d=>d.snowHeight!=null);
+  const hasPrecip=records.some(d=>Number.isFinite(numOf(d.precipTotal))||Number.isFinite(numOf(d.precipIncr)));
+  const hw=hourlyAvailable(id,'hwHourly',records);
+  const opts=[];
+  const push=k=>opts.push([k,k==='snowHeight'?'Snow height (cm)':HOURLY_METRICS.get(k)]);
+  if(isHW){
+    if(hw) push('hwHourly'); else if(hasPrecip) opts.push(['precipTotal','HW (mm)']);
+    if(hasSnowHeight) push('snowHeight');
+  } else {
+    if(hasSnowHeight) push('snowHeight');
+    if(hw) push('hwHourly');
+  }
+  if(hasRadiationRecords(records)) opts.push(['radiation',RADIATION_LABEL]);
+  if(SUMMARY_PRECIP_EXCLUDED_IDS.has(id)) return opts.filter(([k])=>!['hwHourly','hnHourly','precipTotal'].includes(k));
+  return opts;
+}
+function snowMetricOptionsHtml(opts,metric){
+  return opts.map(([k,l])=>`<option value="${k}" ${metric===k?'selected':''}>${l}</option>`).join('');
+}
+/* Chart config for a card or its enlarged view; null until the shared module has loaded.
+   The enlarged view has no hover box and no hover dots, like the expanded pair graphs. */
+function hourlyBarConfig(id,hours,fontSize,enlarged){
+  if(!pairData) return null;
+  const metric=snowState[id].metric, isHN=metric==='hnHourly', unit=isHN?'cm':'mm';
+  const s=STATIONS.find(x=>x.stationId===id);
+  const to=Date.now(), from=to-hours*3600000, records=cache[id]||[];
+  const forecast=isHN?rdpsInline(id,()=>drawSnowChart(id)):null;
+  const result=isHN ? pairData.hnIntervals(records.map(r=>({...r,newSnow:null})),from,to,1,{gaugeCheck:HN_GAUGE_CHECK_IDS.has(id),gaugeRecords:records,forecast:forecast||null}) : pairData.hwIntervals(records,from,to,1);
+  const color=hourlyBandColor(s.elevation), c=chartTextColors();
+  const tick={color:c.text,font:{family:"'Work Sans', sans-serif",size:fontSize}};
+  const label=isHN?'HN':'HW';
+  /* HSΔ since the range start beside the HN total (Ben, 10 Nov 2026; Conlan ISSW 2026 "Delta"): HS now minus HS at
+     the start, 0 when lower. A check only, never used to change HN. Via hsDeltaSeries in assets/pair-comparison-data.js. */
+  const delta=isHN?pairData.hsDeltaSeries(records,from,to,1):null;
+  const note=(result.total===null?`No valid ${label} in this period`:`${label} ${result.total.toFixed(1)} ${unit} over the period`)+(delta&&delta.total!==null?` · HSΔ ${delta.total.toFixed(1)} cm`:'');
+  const tooltip=enlarged?{enabled:false}:{callbacks:{title:items=>{const p=items[0].raw; if(p.start==null) return siteTime.format(p.x, {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}); return siteTime.format(p.start, {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+' to '+siteTime.format(p.end, {hour:'2-digit',minute:'2-digit'});},label:item=>item.datasetIndex===0?`${label} ${item.raw.y.toFixed(1)} ${unit} this hour`:item.datasetIndex===2?`HSΔ ${item.raw.y.toFixed(1)} cm since start`:`${label} ${item.raw.y.toFixed(1)} ${unit} total`}};
+  return {type:'bar',data:{datasets:[
+      {type:'bar',label:`${label} per hour`,data:result.points,yAxisID:'y',backgroundColor:color+'b3',hoverBackgroundColor:color+'b3',borderColor:color,borderWidth:0,barPercentage:0.9,categoryPercentage:1,order:2},
+      {type:'line',label:`${label} total`,data:result.cumulative,yAxisID:'y1',borderColor:color,backgroundColor:color,borderWidth:2.6,borderDash:[2,3],pointRadius:0,pointHoverRadius:enlarged?0:3,tension:0,spanGaps:false,order:1}]
+      .concat(delta&&delta.total!==null?[{type:'line',label:'HSΔ since start',data:delta.points,yAxisID:'y1',borderColor:color,backgroundColor:color,borderWidth:1.8,borderDash:[8,3],pointRadius:0,pointHoverRadius:enlarged?0:3,tension:0,spanGaps:true,order:0}]:[])},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:false},
+      plugins:{legend:{display:true,position:'bottom',labels:{color:c.text,font:{size:fontSize-1},boxWidth:14,boxHeight:2}},title:{display:true,text:note,color:c.text,font:{size:fontSize}},tooltip},
+      scales:{x:{type:'time',min:from,max:to,time:{unit:hours<=48?'hour':'day'},ticks:tick,grid:{color:c.grid}},
+        y:{position:'right',beginAtZero:true,min:0,ticks:tick,grid:{color:c.grid},title:{display:true,text:unit+' per hour',color:c.text}},
+        y1:{position:'right',beginAtZero:true,min:0,ticks:tick,grid:{drawOnChartArea:false},title:{display:true,text:unit+' total',color:c.text}}}}};
+}
+function drawHourlyCardChart(id){
+  const ctx=document.getElementById('snowChart-'+id);
+  if(!ctx) return;
+  const cfg=hourlyBarConfig(id,snowState[id].hours,11,false);
+  if(!cfg){ pairDataReady.then(()=>drawSnowChart(id)); return; }
+  if(snowCharts[id]) snowCharts[id].destroy();
+  snowCharts[id]=new Chart(ctx,cfg);
+}
+let lastSnowCardIds=[];
+function renderSnowCards(ids){
+  lastSnowCardIds=ids;
+  const wrap=document.getElementById('snowCards');
+  wrap.innerHTML='';
+  ids.filter(id=>!SNOW_GRAPH_EXCLUDED_IDS.has(id)).forEach(id=>{
+    const s=STATIONS.find(x=>x.stationId===id);
+    const records=cache[id]||[];
+    /* Route the snow/precip card by usesHW24() (individual IDs + groups 3-4),
+       not the raw HW24_IDS set. Group-3/4 stations are gauge-only sites: their
+       banner is HW, and their card must plot HW too. Reading only HW24_IDS made
+       Coleman + Big Bend fall through to a snowHeight chart of near-zero sensor
+       noise, which read as 'no data' to operators. */
+    const isHW=usesHW24(id);
+    const dual=DUAL_METRIC_IDS.has(id);
+const hasPrecip = records.some(d =>
+  Number.isFinite(numOf(d.precipTotal)) ||
+  Number.isFinite(numOf(d.precipIncr))
+);
+    const hasSnowHeight=(!isHW||dual)&&records.some(d=>d.snowHeight!=null);
+    const hasDirectNewSnow=!isHW&&records.some(d=>d.newSnow!=null);
+    const hasNewSnow=hasDirectNewSnow||hasSnowHeight;
+    const card=document.createElement('div');
+    card.className='station-card';
+    if(isHW&&!hasPrecip){
+      card.innerHTML=`<div class="station-card-head"><div><div class="station-card-title">${s.name}</div><div class="station-card-meta">${s.park} · ${s.elevation} m</div></div></div><div class="station-meta">No precipitation gauge total in the loaded archive.</div>`;
+      wrap.appendChild(card);
+      return;
+    }
+    if(!isHW&&!hasSnowHeight&&!hourlyAvailable(id,'hnHourly',records)&&!hourlyAvailable(id,'hwHourly',records)){
+      card.innerHTML=`<div class="station-card-head"><div><div class="station-card-title">${s.name}</div><div class="station-card-meta">${s.park} · ${s.elevation} m</div></div></div><div class="station-meta">No snow metrics currently available in the loaded archive.</div>`;
+      wrap.appendChild(card);
+      return;
+    }
+    /* Per-station snow/HW/new-snow cards default to the operational 24h view; each card's
+       range menu also offers 72 h and 7 days. */
+    const state=snowState[id]||{metric:isHW?'precipTotal':(hasSnowHeight?'snowHeight':'newSnow'),hours:24};
+    if(!SNOW_CARD_RANGES.some(([h])=>h===state.hours)) state.hours=24;
+    const opts=snowMetricOptions(id,records);
+    if(LEGACY_SNOW_METRICS[state.metric]) state.metric=LEGACY_SNOW_METRICS[state.metric];
+    /* Gauge stations open on HW until the menu is used; any view the station can't show falls back to the first in the menu. */
+    if(isHW&&!state.touched&&opts.length) state.metric=opts[0][0];
+    /* Radiation stations open on radiation until the menu is used. */
+    if(!state.touched&&opts.some(([k])=>k==='radiation')) state.metric='radiation';
+    if(opts.length&&!opts.some(([k])=>k===state.metric)) state.metric=opts[0][0];
+    snowState[id]=state;
+    card.innerHTML=`<div class="station-card-head"><div><div class="station-card-title">${s.name}${dkTag(s.model?'interp':metricDataKind(state.metric))}</div><div class="station-card-meta">${s.park} · ${s.elevation} m</div></div><select class="small-select" data-role="snow-metric" aria-label="Accumulation metric for ${s.name}">${snowMetricOptionsHtml(opts,state.metric)}</select></div><div class="range-label"><select class="small-select" data-role="snow-hours" aria-label="Time range for ${s.name}">${SNOW_CARD_RANGES.map(([h,l])=>`<option value="${h}" ${state.hours===h?'selected':''}>${l}</option>`).join('')}</select></div><div class="chart-box" data-role="snow-chartbox" title="Click to enlarge" style="height:220px;margin-top:var(--space-3);"><canvas id="snowChart-${id}"></canvas><button type="button" class="enlarge-chip" data-role="snow-enlarge" aria-label="Enlarge chart">Enlarge</button></div><div class="resize-handle" data-target="self"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v6h-6M15 21L21 15"/></svg></div>`;
+    wrap.appendChild(card);
+    const sel=card.querySelector('[data-role="snow-metric"]');
+    sel.addEventListener('change',e=>{snowState[id].metric=e.target.value; snowState[id].touched=true; renderSnowCards(ids);});
+    card.querySelector('[data-role="snow-hours"]').addEventListener('change',async e=>{
+      const h=Number(e.target.value);
+      snowState[id].hours=h;
+      /* The archive loaded for the main view may be shorter than the card's range. */
+      if((cacheHours[id]||0)<h){ cache[id]=await fetchStation(id,h); cacheHours[id]=h; }
+      renderSnowCards(ids);
+    });
+    const box=card.querySelector('[data-role="snow-chartbox"]');
+    box.addEventListener('click',e=>{ if(e.target.closest('.resize-handle')) return; openSnowChartModal(id); });
+    drawSnowChart(id);
+    attachResizeHandles();
+  });
+}
+const snowCharts={};
+function drawSnowChart(id){
+  if(HOURLY_METRICS.has((snowState[id]||{}).metric)){ drawHourlyCardChart(id); return; }
+  if((snowState[id]||{}).metric==='radiation'){ drawRadiationCardChart(id); return; }
+
+  const state=snowState[id];
+  const ctx=document.getElementById('snowChart-'+id);
+  if(!ctx) return;
+  const c=chartTextColors();
+  const metricKey=state.metric;
+  const s=STATIONS.find(x=>x.stationId===id);
+  if(metricKey==='precipTotal'){
+    const series=precipAccumSeries(windowedData(id,state.hours));
+    const pdata=series.map(d=>({x:new Date(d.measurementDateTime),y:d.hw}));
+    if(snowCharts[id]) snowCharts[id].destroy();
+    snowCharts[id]=new Chart(ctx,{type:'line',data:{datasets:[{label:s.name+' HW',data:pdata,borderColor:s.color,backgroundColor:s.color+'22',borderWidth:3,pointRadius:0,tension:.2,fill:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{type:'time',time:{unit:state.hours<=48?'hour':'day'},ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid}},y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid},title:{display:true,text:'mm',color:c.text}}}}});
+    return;
+  }
+  let filtered=windowedData(id,state.hours).filter(d=>Number.isFinite(numOf(d[metricKey])));
+  if(metricKey==='newSnow' && !filtered.length){
+    const cutoff=Date.now()-state.hours*3600*1000;
+    filtered=deriveNewSnowFromDepth(cache[id]||[]).filter(d=>new Date(d.measurementDateTime).getTime()>=cutoff);
+  }
+  if(metricKey==='snowHeight') filtered=filterSnowSpikes(filtered,'snowHeight');
+  const data=filtered.filter(d=>Number.isFinite(numOf(d[metricKey]))).map(d=>({x:new Date(d.measurementDateTime),y:Number(d[metricKey])}));
+  if(snowCharts[id]) snowCharts[id].destroy();
+  snowCharts[id]=new Chart(ctx,{type:'line',data:{datasets:[{label:s.name+' '+(metricKey==='snowHeight'?'snow height':'new snow'),data,borderColor:s.color,backgroundColor:s.color+'22',borderWidth:3,pointRadius:0,tension:.2,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{type:'time',time:{unit:state.hours<=48?'hour':'day'},ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid}},y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid},title:{display:true,text:'cm',color:c.text}}}}});
+}
+
+/* Draggable resize handles for panels */
+function attachResizeHandles(){
+  document.querySelectorAll('.resize-handle').forEach(handle=>{
+    if(handle.dataset.bound) return;
+    handle.dataset.bound = '1';
+    const panel = handle.closest('.panel, .station-card');
+    let startX, startY, startW, startH;
+    function onPointerMove(e){
+      const dx = e.clientX - startX, dy = e.clientY - startY;
+      const parent = panel.parentElement;
+      const cs = getComputedStyle(panel);
+      const marginL = parseFloat(cs.marginLeft)||0, marginR = parseFloat(cs.marginRight)||0;
+      const maxW = parent.clientWidth - marginL - marginR;
+      panel.style.width = Math.min(maxW, Math.max(260, startW + dx)) + 'px';
+      panel.style.height = Math.max(200, startH + dy) + 'px';
+      panel.style.flex = 'none';
+      const box = panel.querySelector('.chart-box');
+      if(box){
+        const headerH = panel.querySelector('.panel-header, .station-card-head')?.offsetHeight || 0;
+        const legendH = panel.querySelector('.legend-row')?.offsetHeight || 0;
+        const selectH = panel.querySelector('.small-select')?.offsetHeight || 0;
+        const rangeH = (panel.querySelector('.range-label')?.offsetHeight||0) + (panel.querySelector('.small-range')?.offsetHeight||0);
+        box.style.height = Math.max(120, panel.clientHeight - headerH - legendH - selectH - rangeH - 60) + 'px';
+        const chart = Chart.getChart(box.querySelector('canvas'));
+        if(chart) chart.resize();
+      }
+    }
+    function onPointerUp(){
+      document.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('pointerup', onPointerUp);
+    }
+    handle.addEventListener('pointerdown', e=>{
+      e.preventDefault();
+      startX = e.clientX; startY = e.clientY;
+      startW = panel.offsetWidth; startH = panel.offsetHeight;
+      document.addEventListener('pointermove', onPointerMove);
+      document.addEventListener('pointerup', onPointerUp);
+    });
+  });
+}
+
+/* ---- Mobile tab navigation ---- */
+const mobileMQ = window.matchMedia('(max-width: 768px)');
+function updateMobileBadge(){ const b=document.getElementById('mtabBadge'); if(b) b.textContent=selected.size; }
+function setMobileView(v){
+  document.body.dataset.mview=v;
+  document.querySelectorAll('.mtab').forEach(b=>b.classList.toggle('active', b.dataset.mview===v));
+  if(v==='map'){ setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} }, 80); }
+  if(v==='data' && selected.size){ setTimeout(()=>{ try{ renderAll(); }catch(e){} }, 60); }
+  const mainEl=document.querySelector('.main'), sideEl=document.querySelector('.sidebar');
+  if(mainEl) mainEl.scrollTop=0;
+  if(sideEl) sideEl.scrollTop=0;
+}
+document.querySelectorAll('.mtab').forEach(b=>b.addEventListener('click',()=>setMobileView(b.dataset.mview)));
+mobileMQ.addEventListener('change',()=>{ setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} }, 100); });
+setMobileView('data');
+updateMobileBadge();
+
+/* ---- Theme toggle ---- */
+/* Follows the system setting until the button is used; the choice is then remembered on this device. */
+(function(){
+  const root=document.documentElement, KEY='wx-theme', sys=matchMedia('(prefers-color-scheme: dark)');
+  let saved=null; try{ saved=localStorage.getItem(KEY); }catch(e){}
+  let mode=saved==='dark'||saved==='light'?saved:(sys.matches?'dark':'light');
+  const btn=document.getElementById('themeToggle');
+  function apply(next){
+    const changed=next!==root.getAttribute('data-theme');
+    mode=next; root.setAttribute('data-theme',mode);
+    const label=mode==='dark'?'Switch to light mode':'Switch to dark mode';
+    if(btn){ btn.setAttribute('aria-label',label); btn.title=label; }
+    if(changed && selected.size) renderAll();
+  }
+  apply(mode);
+  if(btn) btn.addEventListener('click',()=>{
+    const next=mode==='dark'?'light':'dark';
+    try{ localStorage.setItem(KEY,next); }catch(e){}
+    saved=next; apply(next);
+  });
+  sys.addEventListener('change',e=>{ if(saved!=='dark'&&saved!=='light') apply(e.matches?'dark':'light'); });
+})();
+
+/* ---- Click-to-enlarge modal for per-station snow / precip cards ------------
+   Builds a fresh Chart.js instance in an overlay canvas using the same
+   snowState[id] + windowedData(id) that drives the small card. The small chart
+   is left untouched so closing the modal restores the card exactly as it was. */
+let snowModalChart=null;
+/* Hourly readings under the enlarged graph (Ben, 18 Nov 2026): a table of that station's raw
+   hourly readings for the range on screen. Clicking the line marks that hour in the table and on the graph.
+   A click anywhere in the plot picks the hour under the pointer. See assets/hourly-table.js. */
+let hourlyMod=null;
+const hourlyReady=import('/assets/hourly-table.js').then(m=>(hourlyMod=m));
+/* The table shows as soon as a graph is enlarged (Ben, 18 Nov 2026); a click only marks an hour. `off` is set by
+   "Hide table" and lasts until the enlarged view is closed or the graph is clicked. */
+const snowModalHourly={id:null,t:null,off:false};
+const snowModalMarker={id:'snowModalHour',afterDatasetsDraw(chart){
+  const m=snowModalHourly, modal=document.getElementById('snowModal');
+  if(m.t==null||!modal||m.id!==modal.dataset.station) return;
+  const x=chart.scales.x.getPixelForValue(m.t), a=chart.chartArea;
+  if(!(x>=a.left&&x<=a.right)) return;
+  const g=chart.ctx;
+  g.save(); g.strokeStyle=cssVar('--color-text-muted')||'#5c6a70'; g.lineWidth=1.5; g.setLineDash([5,4]);
+  g.beginPath(); g.moveTo(x,a.top); g.lineTo(x,a.bottom); g.stroke(); g.restore();
+}};
+function hideSnowModalHourly(byUser){
+  snowModalHourly.id=null; snowModalHourly.t=null; snowModalHourly.off=byUser===true;
+  const box=document.querySelector('#snowModal .snow-modal-table');
+  if(box){ box.hidden=true; box.replaceChildren(); }
+  if(snowModalChart){ try{ snowModalChart.update('none'); }catch(e){} }
+}
+function showSnowModalHourly(id,t){
+  const modal=document.getElementById('snowModal'), box=modal&&modal.querySelector('.snow-modal-table');
+  const state=snowState[id], s=STATIONS.find(x=>x.stationId===id);
+  if(!box||!state||!s) return;
+  if(!hourlyMod||!pairData){
+    Promise.all([hourlyReady,pairDataReady]).then(()=>{ if(modal.classList.contains('open')&&modal.dataset.station===id) showSnowModalHourly(id,t); });
+    return;
+  }
+  const to=Date.now(), from=to-state.hours*3600000, records=cache[id]||[];
+  /* Same rules as the cards: no wind where the site hides it, HS only where the card offers it, HW only from a usable gauge. */
+  const show={wind:!HIDE_WIND_IDS.has(id), hs:(!usesHW24(id)||DUAL_METRIC_IDS.has(id))&&!NO_SNOW_SENSOR_IDS.has(id), hw:hourlyAvailable(id,'hwHourly',records)};
+  const rows=hourlyMod.hourlyRows(records,from,to,show.hw?pairData.hwIntervals(records,from,to,1).points:[]);
+  const selected=t==null?-1:hourlyMod.rowIndexAt(rows,t);
+  snowModalHourly.id=id; snowModalHourly.off=false; snowModalHourly.t=selected>=0?(rows[selected].t??rows[selected].hour):null;
+  hourlyMod.renderHourlyTable(box,{name:s.name, rangeLabel:(SNOW_CARD_RANGES.find(([h])=>h===state.hours)||SNOW_CARD_RANGES[0])[1].toLowerCase(),
+    rows, columns:hourlyMod.activeColumns(rows,show), selected,
+    timeText:ms=>siteTime.format(ms,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}),
+    onClose:()=>hideSnowModalHourly(true)});
+  if(snowModalChart){ try{ snowModalChart.update('none'); }catch(e){} }
+}
+function closeSnowChartModal(){
+  const modal=document.getElementById('snowModal');
+  if(!modal) return;
+  modal.classList.remove('open');
+  if(snowModalChart){ try{ snowModalChart.destroy(); }catch(e){} snowModalChart=null; }
+  hideSnowModalHourly();
+}
+function openSnowChartModal(id){
+  const modal=document.getElementById('snowModal');
+  if(!modal) return;
+  const state=snowState[id]; if(!state) return;
+  const s=STATIONS.find(x=>x.stationId===id); if(!s) return;
+  if(snowModalHourly.id&&snowModalHourly.id!==id) hideSnowModalHourly();
+  /* Checked before the menus below change modal.dataset.station. */
+  const sameStation=modal.classList.contains('open')&&modal.dataset.station===id;
+  const metricKey=state.metric;
+  const metricLabel = metricKey==='radiation' ? RADIATION_LABEL
+                    : HOURLY_METRICS.has(metricKey) ? HOURLY_METRICS.get(metricKey)
+                    : metricKey==='precipTotal' ? 'HW (mm)'
+                    : 'Snow height (cm)';
+  /* The enlarged view carries the card's menus so the view and range can be switched there. */
+  const msel=modal.querySelector('[data-role="modal-metric"]'), hsel=modal.querySelector('[data-role="modal-hours"]');
+  msel.innerHTML=snowMetricOptionsHtml(snowMetricOptions(id,cache[id]||[]),metricKey);
+  hsel.innerHTML=SNOW_CARD_RANGES.map(([h,l])=>`<option value="${h}" ${state.hours===h?'selected':''}>${l}</option>`).join('');
+  modal.dataset.station=id;
+  modal.querySelector('.snow-modal-title').textContent=`${s.name} \u2014 ${metricLabel}`;
+  modal.querySelector('.snow-modal-title').insertAdjacentHTML('beforeend',dkTag(metricDataKind(metricKey)));
+  modal.querySelector('.snow-modal-sub').textContent=`${s.park} \u00b7 ${s.elevation} m \u00b7 ${(SNOW_CARD_RANGES.find(([h])=>h===state.hours)||SNOW_CARD_RANGES[0])[1]}`;
+  const canvas=modal.querySelector('canvas');
+  const c=chartTextColors();
+  if(snowModalChart){ try{ snowModalChart.destroy(); }catch(e){} snowModalChart=null; }
+  let cfg;
+  if(metricKey==='radiation'){
+    cfg=radiationConfig(id,state.hours,12,true);
+    if(!cfg){ radReady.then(()=>openSnowChartModal(id)); return; }
+  } else if(HOURLY_METRICS.has(metricKey)){
+    cfg=hourlyBarConfig(id,state.hours,12,true);
+    if(!cfg){ pairDataReady.then(()=>openSnowChartModal(id)); return; }
+  } else if(metricKey==='precipTotal'){
+    const series=precipAccumSeries(windowedData(id,state.hours));
+    const pdata=series.map(d=>({x:new Date(d.measurementDateTime),y:d.hw}));
+    cfg={type:'line',data:{datasets:[{label:s.name+' HW',data:pdata,borderColor:s.color,backgroundColor:s.color+'22',borderWidth:3,pointRadius:0,tension:.2,fill:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{type:'time',time:{unit:state.hours<=48?'hour':'day'},ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:12}},grid:{color:c.grid}},y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:12}},grid:{color:c.grid},title:{display:true,text:'mm',color:c.text}}}}};
+  } else {
+    let filtered=windowedData(id,state.hours).filter(d=>Number.isFinite(numOf(d[metricKey])));
+    if(metricKey==='newSnow' && !filtered.length){
+      const cutoff=Date.now()-state.hours*3600*1000;
+      filtered=deriveNewSnowFromDepth(cache[id]||[]).filter(d=>new Date(d.measurementDateTime).getTime()>=cutoff);
+    }
+    if(metricKey==='snowHeight') filtered=filterSnowSpikes(filtered,'snowHeight');
+    const data=filtered.filter(d=>Number.isFinite(numOf(d[metricKey]))).map(d=>({x:new Date(d.measurementDateTime),y:Number(d[metricKey])}));
+    cfg={type:'line',data:{datasets:[{label:s.name+' '+(metricKey==='snowHeight'?'snow height':'new snow'),data,borderColor:s.color,backgroundColor:s.color+'22',borderWidth:3,pointRadius:0,tension:.2,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{type:'time',time:{unit:state.hours<=48?'hour':'day'},ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:12}},grid:{color:c.grid}},y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:12}},grid:{color:c.grid},title:{display:true,text:'cm',color:c.text}}}}};
+  }
+  modal.classList.add('open');
+  /* Click the line (anywhere in the plot) to mark that hour in the table below. */
+  cfg.plugins=(cfg.plugins||[]).concat(snowModalMarker);
+  cfg.options.onClick=(evt,_els,chart)=>{
+    const a=chart.chartArea;
+    if(evt.x<a.left||evt.x>a.right||evt.y<a.top||evt.y>a.bottom) return;
+    const t=chart.scales.x.getValueForPixel(evt.x);
+    if(Number.isFinite(t)) showSnowModalHourly(id,t);
+  };
+  requestAnimationFrame(()=>{
+    snowModalChart=new Chart(canvas,cfg);
+    /* The table opens with the graph, and is redrawn for a new view or range, unless it was hidden. */
+    if(!(sameStation&&snowModalHourly.off)) showSnowModalHourly(id,snowModalHourly.id===id?snowModalHourly.t:null);
+  });
+}
+(function wireSnowModal(){
+  if(document.getElementById('snowModal')) return;
+  const el=document.createElement('div');
+  el.id='snowModal';
+  el.className='snow-modal';
+  el.setAttribute('role','dialog');
+  el.setAttribute('aria-modal','true');
+  el.innerHTML=`<div class="snow-modal-panel" role="document"><div class="snow-modal-head"><div><div class="snow-modal-title"></div><div class="snow-modal-sub"></div></div><div class="snow-modal-controls"><select class="small-select" data-role="modal-metric" aria-label="Graph view"></select><select class="small-select" data-role="modal-hours" aria-label="Time range"></select><button type="button" class="snow-modal-close" aria-label="Close">Close</button></div></div><div class="snow-modal-body"><canvas></canvas></div><div class="snow-modal-hint">Click the line to mark that hour in the table.</div><div class="snow-modal-table" hidden></div></div>`;
+  document.body.appendChild(el);
+  el.addEventListener('click',e=>{ if(e.target===el) closeSnowChartModal(); });
+  el.querySelector('.snow-modal-close').addEventListener('click',closeSnowChartModal);
+  el.querySelector('[data-role="modal-metric"]').addEventListener('change',e=>{
+    const id=el.dataset.station; if(!id||!snowState[id]) return;
+    snowState[id].metric=e.target.value; snowState[id].touched=true;
+    renderSnowCards(lastSnowCardIds); openSnowChartModal(id);
+  });
+  el.querySelector('[data-role="modal-hours"]').addEventListener('change',async e=>{
+    const id=el.dataset.station; if(!id||!snowState[id]) return;
+    const h=Number(e.target.value); snowState[id].hours=h;
+    if((cacheHours[id]||0)<h){ cache[id]=await fetchStation(id,h); cacheHours[id]=h; }
+    renderSnowCards(lastSnowCardIds); openSnowChartModal(id);
+  });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape' && el.classList.contains('open')) closeSnowChartModal(); });
+})();
+initElevControls(); renderStationList(); refreshMarkers(); updateHoursLabel(); loadAndRender();
+setTimeout(attachResizeHandles, 500);
+
+/* ---- Season dropdown menus ----
+   One "open" panel at a time. Toggles via aria-expanded on the button and a
+   data-open attribute on the panel. Closes on: outside click, Escape, or
+   selecting a menu item. */
+(function initSeasonMenus(){
+  const menus = document.querySelectorAll('.season-menu');
+  function closeAll(exceptBtn){
+    menus.forEach(m=>{
+      const btn = m.querySelector('.season-btn');
+      const panel = m.querySelector('.season-panel');
+      if(btn === exceptBtn) return;
+      btn.setAttribute('aria-expanded','false');
+      panel.setAttribute('data-open','false');
+    });
+  }
+  menus.forEach(m=>{
+    const btn = m.querySelector('.season-btn');
+    const panel = m.querySelector('.season-panel');
+    btn.addEventListener('click',(e)=>{
+      e.stopPropagation();
+      const isOpen = btn.getAttribute('aria-expanded') === 'true';
+      closeAll(btn);
+      btn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+      panel.setAttribute('data-open', isOpen ? 'false' : 'true');
+    });
+    panel.addEventListener('click',(e)=>{
+      /* clicking a link inside the panel should close it after navigating */
+      if(e.target.closest('a')){ closeAll(null); }
+    });
+  });
+  document.addEventListener('click',(e)=>{
+    if(!e.target.closest('.season-menu')) closeAll(null);
+  });
+  document.addEventListener('keydown',(e)=>{
+    if(e.key === 'Escape') closeAll(null);
+  });
+})();
+
+</script>
+<script>
+window.weatherPairComparisonHost = {
+  stations: STATION_BY_ID,
+  noPrecipGaugeIds: NO_PRECIP_GAUGE_IDS,
+  hiddenWindIds: HIDE_WIND_IDS,
+  fetchRecords: fetchFTS360Station
+};
+</script>
+<script type="module" src="/assets/hst-table.js"></script>
+  <!-- App feedback box: suggestions go to the site's Netlify form "app-feedback" and wait for Ben's approval -->
+  <form name="app-feedback" data-netlify="true" netlify-honeypot="bot-field" hidden><input name="app"><input name="subject"><input name="topic"><textarea name="suggestion"></textarea><input name="name"><input name="page"><input name="bot-field"></form>
+  <script src="/assets/app-feedback.js" data-app="Japan Touring Weather" defer></script>
+</body>
+</html>
