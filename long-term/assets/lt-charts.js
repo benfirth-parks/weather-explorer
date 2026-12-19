@@ -45,7 +45,9 @@ function drawLegend(el, c, key, defaultHidden) {
 export function renderSeasonTimeGraph(host, data, pair) {
   const rows = data.rows;
   const hsName = STATION_NAMES[pair.primary] || pair.primary;
-  const hs2Name = pair.hs2 ? STATION_NAMES[pair.hs2] || pair.hs2 : null;
+  /* HS_2 is drawn only when the window has some: the upper stations send no depth to the archive today. */
+  const hasHs2 = !!pair.hs2 && rows.some((r) => r.hs2 != null);
+  const hs2Name = hasHs2 ? STATION_NAMES[pair.hs2] || pair.hs2 : null;
   const { canvas, legend } = panel(host,
     `Season Time Graph · ${data.name}`,
     `Temperatures, wind, HS and 24 h change, H2O 1 h and 24 h totals, filtered new snow · hourly · HS from ${hsName}${hs2Name ? `, HS_2 from ${hs2Name}` : ""}`);
@@ -53,7 +55,7 @@ export function renderSeasonTimeGraph(host, data, pair) {
   const errorPts = rows.map((r) => ({ x: r.t, y: r.errorHs ? 1 : null }));
   const datasets = [
     line(`HS ${hsName} (cm)`, STATION_COLOURS[pair.primary] || "#3daaa0", pts(rows, "hs"), "ySnow", { borderWidth: 2.6 }),
-    ...(pair.hs2 ? [line(`HS_2 ${hs2Name} (cm)`, STATION_COLOURS[pair.hs2] || "#d19100", pts(rows, "hs2"), "ySnow", { borderWidth: 2.2 })] : []),
+    ...(hasHs2 ? [line(`HS_2 ${hs2Name} (cm)`, STATION_COLOURS[pair.hs2] || "#d19100", pts(rows, "hs2"), "ySnow", { borderWidth: 2.2 })] : []),
     line(SERIES.dHs24.label, SERIES.dHs24.color, pts(rows, "dHs24"), "ySnow"),
     line(SERIES.hnFiltered.label, SERIES.hnFiltered.color, pts(rows, "hnFiltered"), "ySnow"),
     line(SERIES.hn24Filtered.label, SERIES.hn24Filtered.color, pts(rows, "hn24Filtered"), "ySnow", { borderDash: [5, 3] }),
