@@ -344,10 +344,22 @@ async function hello(host, user, password, algo, timeoutMs) {
   }
 }
 
-/** Fetches raw messages for the given addresses since `sinceHours` ago. */
-export async function fetchLrgsMessages({ addresses, sinceHours, user, password, servers = LRGS_SERVERS, deadlineMs = 15000 }) {
+/* LRGS search-criteria time, "YYYY/DDD HH:MM:SS" in UTC. */
+export function lrgsTime(ms) {
+  const d = new Date(ms);
+  const doy = Math.floor((ms - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86_400_000) + 1;
+  const p = (n, w = 2) => String(n).padStart(w, "0");
+  return `${d.getUTCFullYear()}/${p(doy, 3)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}`;
+}
+
+/** Fetches raw messages for the given addresses since `sinceHours` ago, or for the fixed window
+    [sinceMs, untilMs) when those are given (history backfill). With `needMessages`, a server that
+    returns none is treated like a failure and the next server is tried, since the servers do not
+    all keep the same span. */
+export async function fetchLrgsMessages({ addresses, sinceHours, sinceMs, untilMs, needMessages = false, user, password, servers = LRGS_SERVERS, deadlineMs = 15000 }) {
   const stopAt = Date.now() + deadlineMs;
   let lastErr;
+  const empties = [];
   for (const host of servers) {
     if (Date.now() >= stopAt) break;
     let c;
@@ -358,7 +370,10 @@ export async function fetchLrgsMessages({ addresses, sinceHours, user, password,
         if (!(e instanceof LrgsError && e.code === ERR_DAUTHFAILED)) throw e;
         c = await hello(host, user, password, "sha1", deadlineMs);
       }
-      const crit = [`DRS_SINCE: now - ${Math.max(1, Math.round(sinceHours))} hours`, "DRS_UNTIL: now",
+      const window = Number.isFinite(sinceMs)
+        ? [`DRS_SINCE: ${lrgsTime(sinceMs)}`, `DRS_UNTIL: ${lrgsTime(untilMs)}`]
+        : [`DRS_SINCE: now - ${Math.max(1, Math.round(sinceHours))} hours`, "DRS_UNTIL: now"];
+      const crit = [...window,
         ...addresses.map((a) => `DCP_ADDRESS: ${a}`)].join("\n") + "\n";
       c.send("g", Buffer.concat([Buffer.alloc(50, 0x20), Buffer.from(crit, "latin1")]));
       checkError((await c.recv()).body);
@@ -379,13 +394,19 @@ export async function fetchLrgsMessages({ addresses, sinceHours, user, password,
         }
       }
       c.close();
-      return { host, messages: out };
+      if (needMessages && !out.length) {
+        empties.push(host);
+        continue;
+      }
+      return { host, messages: out, empties };
     } catch (e) {
       lastErr = e;
       if (c) c.close();
       console.warn(JSON.stringify({ event: "lrgs-server-failed", host, error: e?.message || String(e) }));
     }
   }
+  if (empties.length && !lastErr) return { host: null, messages: [], empties };
+  if (empties.length) return { host: null, messages: [], empties, error: lastErr?.message || String(lastErr) };
   throw lastErr || new Error("LRGS: no server reached");
 }
 

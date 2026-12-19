@@ -439,6 +439,44 @@ async function saveArchive(stationId, observations, extra = {}) {
   return archive;
 }
 
+/* Merges NOAA records fetched outside the hourly sync (the history backfill, _noaa-history.mjs) into a station's
+   archive, with the same feed priority. Records older than the hot archive's 3 years go to the yearly history
+   file instead, merged with what it holds. */
+export async function mergeNoaaRecords(stationId, records) {
+  if (!records.length) return { added: 0 };
+  const cutoff = Date.now() - RETENTION_MS;
+  const hot = records.filter((r) => new Date(r.measurementDateTime).getTime() >= cutoff);
+  const old = records.filter((r) => new Date(r.measurementDateTime).getTime() < cutoff);
+  let added = 0;
+  if (hot.length) {
+    const archive = await readArchive(stationId);
+    const before = archive.observations.length;
+    const observations = mergeAndPrune(archive.observations, hot);
+    const { observations: _o, observationCount: _c, ...rest } = archive;
+    await saveArchive(stationId, observations, { ...rest, lastNoaaBackfillAt: new Date().toISOString() });
+    added += observations.length - before;
+  }
+  const byYear = new Map();
+  for (const r of old) {
+    const y = new Date(r.measurementDateTime).getUTCFullYear();
+    if (!byYear.has(y)) byYear.set(y, []);
+    byYear.get(y).push(r);
+  }
+  for (const [year, rows] of byYear) {
+    const key = historyKey(stationId, year);
+    const doc = (await archiveStore().get(key, { type: "json" })) || { stationId, year, source: "noaa-backfill", observations: [] };
+    const byTs = new Map();
+    for (const rec of [...doc.observations, ...rows]) {
+      const k = new Date(rec.measurementDateTime).toISOString();
+      byTs.set(k, combine(byTs.get(k), { ...rec, measurementDateTime: k }));
+    }
+    const observations = [...byTs.values()].sort((a, b) => new Date(a.measurementDateTime) - new Date(b.measurementDateTime));
+    added += observations.length - doc.observations.length;
+    await archiveStore().setJSON(key, { ...doc, observationCount: observations.length, observations });
+  }
+  return { added };
+}
+
 export async function syncStation(stationId, seedHours = INITIAL_SEED_HOURS, noaa = []) {
   const archive = await readArchive(stationId);
   // Only records FTS360 delivered count here, so FTS360 is asked for the whole gap.

@@ -95,3 +95,9 @@ export async function buildAll({ budgetMs = 22000, now = Date.now() } = {}) {
   }
   return report;
 }
+
+/* Drops the stored daily summaries of the given seasons for every pair, so the builder makes them again
+   (used after the NOAA history backfill adds records to a season already marked complete). */
+export async function invalidateSeasons(seasons) {
+  for (const season of seasons) for (const pair of PAIRS) await store().delete(dailyKey(pair.id, season));
+}
