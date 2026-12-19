@@ -19,45 +19,62 @@ export const JST_OFFSET_MS = 9 * 3600000;
 export const RETENTION_DAYS = 10; // what JMA keeps online
 const BLOCK_MS = 3 * 3600000;
 
-/* elems: what the station measures (from JMA's amedastable.json, checked 19 Dec 2026).
+/* Groups follow the touring areas Ben listed (19 Dec 2026).
+   elems: what the station measures (from JMA's amedastable.json, checked 19 Dec 2026).
    temp, precip, wind, snow: true when the station reports it. */
 export const JMA_STATIONS = {
-  /* Group 1 · Niseko, Kiroro and Sapporo backcountry */
-  "jma-16217": { code: "16217", name: "Kutchan", lat: 42.9, lon: 140.757, elevation: 176, area: "Niseko", group: 1, temp: true, precip: true, wind: true, snow: true },
-  "jma-16286": { code: "16286", name: "Kimobetsu", lat: 42.793, lon: 140.948, elevation: 263, area: "Niseko / Rusutsu", group: 1, temp: true, precip: true, wind: true, snow: true },
-  "jma-16206": { code: "16206", name: "Rankoshi", lat: 42.81, lon: 140.542, elevation: 38, area: "Niseko west", group: 1, temp: true, precip: true, wind: true, snow: true },
-  "jma-16281": { code: "16281", name: "Makkari", lat: 42.775, lon: 140.88, elevation: 431, area: "Niseko / Yotei", group: 1, temp: true, precip: true, wind: true, snow: false },
-  "jma-16272": { code: "16272", name: "Niseko", lat: 42.778, lon: 140.667, elevation: 113, area: "Niseko", group: 1, temp: false, precip: true, wind: false, snow: false },
-  "jma-21161": { code: "21161", name: "Otaki", lat: 42.67, lon: 141.078, elevation: 393, area: "Rusutsu / Shikotsu", group: 1, temp: true, precip: true, wind: true, snow: true },
-  "jma-16126": { code: "16126", name: "Akaigawa", lat: 43.083, lon: 140.82, elevation: 145, area: "Kiroro", group: 1, temp: false, precip: true, wind: false, snow: true },
-  "jma-14157": { code: "14157", name: "Mt. Teine", lat: 43.083, lon: 141.202, elevation: 576, area: "Sapporo", group: 1, temp: false, precip: true, wind: false, snow: false },
-  /* Group 2 · Central Hokkaido: Asahidake / Daisetsuzan, Furano, Tokachidake, Tomamu */
-  "jma-12442": { code: "12442", name: "Asahikawa", lat: 43.757, lon: 142.372, elevation: 120, area: "Asahikawa", group: 2, temp: true, precip: true, wind: true, snow: true },
-  "jma-12411": { code: "12411", name: "Kamikawa", lat: 43.847, lon: 142.753, elevation: 327, area: "Daisetsuzan", group: 2, temp: true, precip: true, wind: true, snow: true },
-  "jma-12471": { code: "12471", name: "Sounkyo", lat: 43.753, lon: 142.93, elevation: 548, area: "Kurodake / Daisetsuzan", group: 2, temp: false, precip: true, wind: false, snow: true },
-  "jma-12451": { code: "12451", name: "Higashikawa", lat: 43.702, lon: 142.508, elevation: 211, area: "Asahidake", group: 2, temp: true, precip: true, wind: true, snow: false },
-  "jma-12551": { code: "12551", name: "Biei", lat: 43.588, lon: 142.493, elevation: 256, area: "Tokachidake", group: 2, temp: true, precip: true, wind: true, snow: true },
+  /* Group 1 · Asahidake (Daisetsuzan) */
+  "jma-12451": { code: "12451", name: "Higashikawa", lat: 43.702, lon: 142.508, elevation: 211, area: "Asahidake road", group: 1, temp: true, precip: true, wind: true, snow: false },
+  "jma-12411": { code: "12411", name: "Kamikawa", lat: 43.847, lon: 142.753, elevation: 327, area: "Daisetsuzan north", group: 1, temp: true, precip: true, wind: true, snow: true },
+  "jma-12471": { code: "12471", name: "Sounkyo", lat: 43.753, lon: 142.93, elevation: 548, area: "Daisetsuzan east", group: 1, temp: false, precip: true, wind: false, snow: true },
+  "jma-12442": { code: "12442", name: "Asahikawa", lat: 43.757, lon: 142.372, elevation: 120, area: "Asahikawa", group: 1, temp: true, precip: true, wind: true, snow: true },
+  /* Group 2 · Tokachidake (Sandanyama) */
   "jma-12607": { code: "12607", name: "Shirogane", lat: 43.475, lon: 142.65, elevation: 653, area: "Tokachidake", group: 2, temp: false, precip: true, wind: false, snow: false },
-  "jma-12596": { code: "12596", name: "Kami-Furano", lat: 43.455, lon: 142.465, elevation: 210, area: "Furano", group: 2, temp: true, precip: true, wind: true, snow: false },
-  "jma-12626": { code: "12626", name: "Furano", lat: 43.333, lon: 142.4, elevation: 173, area: "Furano", group: 2, temp: true, precip: true, wind: true, snow: true },
-  "jma-12746": { code: "12746", name: "Shimukappu", lat: 42.978, lon: 142.395, elevation: 331, area: "Tomamu", group: 2, temp: true, precip: true, wind: true, snow: true },
-  /* Group 3 · Hakuba and northern Nagano */
-  "jma-48141": { code: "48141", name: "Hakuba", lat: 36.698, lon: 137.862, elevation: 701, area: "Hakuba", group: 3, temp: true, precip: true, wind: true, snow: true },
-  "jma-48097": { code: "48097", name: "Otari", lat: 36.822, lon: 137.93, elevation: 553, area: "Hakuba north / Tsugaike", group: 3, temp: false, precip: true, wind: false, snow: true },
-  "jma-48146": { code: "48146", name: "Kinasa", lat: 36.69, lon: 137.965, elevation: 774, area: "Hakuba east", group: 3, temp: false, precip: true, wind: false, snow: false },
-  "jma-48191": { code: "48191", name: "Omachi", lat: 36.523, lon: 137.833, elevation: 783, area: "Omachi / Kashimayari", group: 3, temp: true, precip: true, wind: true, snow: true },
-  "jma-48061": { code: "48061", name: "Shinano-Machi", lat: 36.808, lon: 138.197, elevation: 685, area: "Kurohime / Myoko south", group: 3, temp: true, precip: true, wind: true, snow: true },
-  "jma-48156": { code: "48156", name: "Nagano", lat: 36.662, lon: 138.192, elevation: 418, area: "Nagano", group: 3, temp: true, precip: true, wind: true, snow: true },
+  "jma-12551": { code: "12551", name: "Biei", lat: 43.588, lon: 142.493, elevation: 256, area: "Tokachidake west", group: 2, temp: true, precip: true, wind: true, snow: true },
+  "jma-12596": { code: "12596", name: "Kami-Furano", lat: 43.455, lon: 142.465, elevation: 210, area: "Tokachidake / Furano", group: 2, temp: true, precip: true, wind: true, snow: false },
+  /* Group 3 · Furano */
+  "jma-12626": { code: "12626", name: "Furano", lat: 43.333, lon: 142.4, elevation: 173, area: "Furano", group: 3, temp: true, precip: true, wind: true, snow: true },
+  "jma-12632": { code: "12632", name: "Rokugo", lat: 43.302, lon: 142.522, elevation: 317, area: "Furano east", group: 3, temp: true, precip: true, wind: true, snow: false },
+  /* Group 4 · Niseko: Mt Yotei and Niseko-Annupuri */
+  "jma-16217": { code: "16217", name: "Kutchan", lat: 42.9, lon: 140.757, elevation: 176, area: "Niseko / Yotei", group: 4, temp: true, precip: true, wind: true, snow: true },
+  "jma-16286": { code: "16286", name: "Kimobetsu", lat: 42.793, lon: 140.948, elevation: 263, area: "Yotei east", group: 4, temp: true, precip: true, wind: true, snow: true },
+  "jma-16281": { code: "16281", name: "Makkari", lat: 42.775, lon: 140.88, elevation: 431, area: "Yotei south", group: 4, temp: true, precip: true, wind: true, snow: false },
+  "jma-16272": { code: "16272", name: "Niseko", lat: 42.778, lon: 140.667, elevation: 113, area: "Annupuri south", group: 4, temp: false, precip: true, wind: false, snow: false },
+  "jma-16206": { code: "16206", name: "Rankoshi", lat: 42.81, lon: 140.542, elevation: 38, area: "Niseko west", group: 4, temp: true, precip: true, wind: true, snow: true },
+  /* Group 5 · Hakuba */
+  "jma-48141": { code: "48141", name: "Hakuba", lat: 36.698, lon: 137.862, elevation: 701, area: "Hakuba", group: 5, temp: true, precip: true, wind: true, snow: true },
+  "jma-48097": { code: "48097", name: "Otari", lat: 36.822, lon: 137.93, elevation: 553, area: "Hakuba north / Tsugaike", group: 5, temp: false, precip: true, wind: false, snow: true },
+  "jma-48146": { code: "48146", name: "Kinasa", lat: 36.69, lon: 137.965, elevation: 774, area: "Hakuba east", group: 5, temp: false, precip: true, wind: false, snow: false },
+  "jma-48191": { code: "48191", name: "Omachi", lat: 36.523, lon: 137.833, elevation: 783, area: "Omachi / Kashimayari", group: 5, temp: true, precip: true, wind: true, snow: true },
+  /* Group 6 · Myoko */
+  "jma-54892": { code: "54892", name: "Tarumoto", lat: 36.89, lon: 138.275, elevation: 637, area: "Myoko east", group: 6, temp: false, precip: true, wind: false, snow: false },
+  "jma-48061": { code: "48061", name: "Shinano-Machi", lat: 36.808, lon: 138.197, elevation: 685, area: "Kurohime / Myoko south", group: 6, temp: true, precip: true, wind: true, snow: true },
+  "jma-54816": { code: "54816", name: "Sekiyama", lat: 36.933, lon: 138.222, elevation: 349, area: "Myoko north", group: 6, temp: true, precip: true, wind: true, snow: true },
+  /* Group 7 · Shiga Kogen: Kasadake (1477 m) and Kusatsu (1224 m) are the only AMeDAS stations at mountain
+     elevation in any of the touring areas. */
+  "jma-48172": { code: "48172", name: "Kasadake", lat: 36.665, lon: 138.458, elevation: 1477, area: "Shiga Kogen", group: 7, temp: false, precip: true, wind: false, snow: false },
+  "jma-42121": { code: "42121", name: "Kusatsu", lat: 36.617, lon: 138.592, elevation: 1224, area: "Shiga Kogen south (Kusatsu)", group: 7, temp: true, precip: true, wind: true, snow: true },
+  "jma-48031": { code: "48031", name: "Nozawa Onsen", lat: 36.912, lon: 138.442, elevation: 576, area: "Shiga Kogen north", group: 7, temp: true, precip: true, wind: true, snow: true },
+  "jma-48156": { code: "48156", name: "Nagano", lat: 36.662, lon: 138.192, elevation: 418, area: "Nagano", group: 7, temp: true, precip: true, wind: true, snow: true },
 };
 
-/* Group 4 · Alpine model points: no AMeDAS station is near touring elevations, so these are JMA model
-   values (MSM 5 km, GSM beyond) for the past hours, via Open-Meteo, at the given elevation. Positions are
-   approximate (the model grid is 5 km). */
+/* Mountain model points: no AMeDAS station sits at touring elevations except Kasadake and Kusatsu, so each
+   area also has JMA model values (MSM 5 km, GSM beyond) for the past hours, via Open-Meteo, at the given
+   elevation. Positions are approximate (the model grid is 5 km). */
 export const MODEL_POINTS = {
+  "jmamodel-asahidake": { name: "Asahidake Sugatami (model)", lat: 43.656, lon: 142.83, elevation: 1600, area: "Asahidake", group: 1 },
+  "jmamodel-asahidake-top": { name: "Asahidake summit (model)", lat: 43.6636, lon: 142.8542, elevation: 2291, area: "Asahidake", group: 1 },
+  "jmamodel-sandanyama": { name: "Sandanyama (model)", lat: 43.438, lon: 142.65, elevation: 1748, area: "Tokachidake", group: 2 },
+  "jmamodel-furano": { name: "Furano ski area top (model)", lat: 43.322, lon: 142.335, elevation: 1200, area: "Furano", group: 3 },
   "jmamodel-annupuri": { name: "Niseko Annupuri summit (model)", lat: 42.8606, lon: 140.6567, elevation: 1308, area: "Niseko", group: 4 },
-  "jmamodel-asahidake": { name: "Asahidake Sugatami (model)", lat: 43.656, lon: 142.83, elevation: 1600, area: "Daisetsuzan", group: 4 },
-  "jmamodel-happo": { name: "Happo-ike, Hakuba (model)", lat: 36.709, lon: 137.8, elevation: 2060, area: "Hakuba", group: 4 },
-  "jmamodel-karamatsu": { name: "Karamatsu-dake, Hakuba (model)", lat: 36.725, lon: 137.755, elevation: 2696, area: "Hakuba", group: 4 },
+  "jmamodel-yotei": { name: "Mt Yotei summit (model)", lat: 42.8267, lon: 140.8114, elevation: 1898, area: "Yotei", group: 4 },
+  "jmamodel-yotei-mid": { name: "Mt Yotei 1200 m (model)", lat: 42.8267, lon: 140.8114, elevation: 1200, area: "Yotei", group: 4 },
+  "jmamodel-happo": { name: "Happo-ike, Hakuba (model)", lat: 36.709, lon: 137.8, elevation: 2060, area: "Hakuba", group: 5 },
+  "jmamodel-karamatsu": { name: "Karamatsu-dake, Hakuba (model)", lat: 36.725, lon: 137.755, elevation: 2696, area: "Hakuba", group: 5 },
+  "jmamodel-tenguhara": { name: "Tsugaike Tenguhara (model)", lat: 36.787, lon: 137.818, elevation: 2200, area: "Hakuba", group: 5 },
+  "jmamodel-myoko": { name: "Mt Myoko summit (model)", lat: 36.891, lon: 138.114, elevation: 2454, area: "Myoko", group: 6 },
+  "jmamodel-myoko-mid": { name: "Mt Myoko 1800 m (model)", lat: 36.891, lon: 138.114, elevation: 1800, area: "Myoko", group: 6 },
+  "jmamodel-yokoteyama": { name: "Yokoteyama, Shiga Kogen (model)", lat: 36.664, lon: 138.524, elevation: 2307, area: "Shiga Kogen", group: 7 },
 };
 export const MODEL_PAST_DAYS_MAX = 92;
 
