@@ -18,7 +18,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d7f8a'/%3E%3Cpath d='M4 24L11 12L15 17L20 8L28 24Z' fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Work+Sans:wght@300..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300..700&display=swap" rel="stylesheet">
 <link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
@@ -52,7 +52,7 @@
 .ai-chat-input::placeholder{color:var(--color-text-faint);}
 .ai-chat-input:focus{outline:none;border-color:var(--color-primary, #4f78c4);box-shadow:0 0 0 2px color-mix(in srgb, var(--color-primary, #4f78c4) 20%, transparent);}
 .ai-chat-input:disabled{opacity:0.5;cursor:wait;}
-.ai-chat-send{padding:5px 10px;font-size:var(--text-xs);font-family:'Courier Prime', monospace;color:var(--color-text-muted);background:transparent;border:1px solid var(--color-border);border-radius:var(--radius-sm);cursor:pointer;transition:color var(--transition-interactive), border-color var(--transition-interactive);}
+.ai-chat-send{padding:5px 10px;font-size:var(--text-xs);font-family:'Work Sans', sans-serif;color:var(--color-text-muted);background:transparent;border:1px solid var(--color-border);border-radius:var(--radius-sm);cursor:pointer;transition:color var(--transition-interactive), border-color var(--transition-interactive);}
 .ai-chat-send:hover:not(:disabled){color:var(--color-text);border-color:var(--color-primary, #4f78c4);}
 .ai-chat-send:disabled{opacity:0.4;cursor:not-allowed;}
 
@@ -61,7 +61,7 @@
 .ai-chat.open .ai-chat-panel{display:flex;}
 .ai-chat-panel-head{display:flex;align-items:center;justify-content:space-between;padding:8px var(--space-3);border-bottom:1px solid var(--color-divider);font-size:var(--text-xs);color:var(--color-text-muted);}
 .ai-chat-panel-head .ai-chat-title{font-family:var(--font-display);font-weight:600;color:var(--color-text);}
-.ai-chat-panel-close{background:transparent;border:none;color:var(--color-text-muted);cursor:pointer;padding:2px 6px;font-family:'Courier Prime', monospace;font-size:var(--text-xs);border-radius:var(--radius-sm);}
+.ai-chat-panel-close{background:transparent;border:none;color:var(--color-text-muted);cursor:pointer;padding:2px 6px;font-family:'Work Sans', sans-serif;font-size:var(--text-xs);border-radius:var(--radius-sm);}
 .ai-chat-panel-close:hover{color:var(--color-text);}
 .ai-chat-log{flex:1;overflow-y:auto;padding:var(--space-3);display:flex;flex-direction:column;gap:10px;}
 .ai-chat-empty{color:var(--color-text-faint);font-size:var(--text-xs);line-height:1.5;text-align:center;padding:var(--space-3) 0;}
@@ -91,7 +91,7 @@
 </style>
 <link rel="stylesheet" href="/assets/css/layout.css">
 <style>
-.date-range-row{display:flex;gap:8px;margin-top:8px;}.date-field{display:flex;flex-direction:column;flex:1;gap:2px;}.date-field-label{font-size:var(--text-xs);color:var(--color-text-muted);font-family:'Courier Prime',monospace;}.date-field input[type=date]{background:var(--color-bg-elevated);color:var(--color-text);border:1px solid var(--color-border-primary);border-radius:4px;padding:4px 6px;font-family:'Courier Prime',monospace;font-size:var(--text-sm);}.date-field input[type=date]:focus{outline:none;border-color:var(--color-primary);}.range-chip-row{display:flex;gap:var(--space-2);flex-wrap:wrap;}
+.date-range-row{display:flex;gap:8px;margin-top:8px;}.date-field{display:flex;flex-direction:column;flex:1;gap:2px;}.date-field-label{font-size:var(--text-xs);color:var(--color-text-muted);font-family:'Work Sans', sans-serif;}.date-field input[type=date]{background:var(--color-bg-elevated);color:var(--color-text);border:1px solid var(--color-border-primary);border-radius:4px;padding:4px 6px;font-family:'Work Sans', sans-serif;font-size:var(--text-sm);}.date-field input[type=date]:focus{outline:none;border-color:var(--color-primary);}.range-chip-row{display:flex;gap:var(--space-2);flex-wrap:wrap;}
 </style>
 <link rel="stylesheet" href="/assets/css/components.css">
 <style>
@@ -332,7 +332,7 @@
   padding: 2px 8px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  font-family: 'Courier Prime', monospace;
+  font-family: 'Work Sans', sans-serif;
   letter-spacing: 0.02em;
 }
 .ai-summary-meta button {
@@ -342,7 +342,7 @@
   padding: 2px 10px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  font-family: 'Courier Prime', monospace;
+  font-family: 'Work Sans', sans-serif;
   font-size: var(--text-xs);
 }
 .ai-summary-meta button:hover { color: var(--color-text); border-color: var(--color-primary, #4f78c4); }
@@ -1037,8 +1037,8 @@ function renderHsCompare(ids){
   const unit=timeUnitFor(hours);
   if(hsCompareChart) hsCompareChart.destroy();
   hsCompareChart=new Chart(canvas,{type:'line',data:{datasets},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:false},plugins:{legend:{display:false}},scales:{
-    x:{type:'time',min:bounds.min,max:bounds.max,time:{unit},ticks:{color:c.text,font:{family:"'Courier Prime', monospace",size:11}},grid:{color:c.grid}},
-    y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Courier Prime', monospace",size:11}},grid:{color:c.grid},title:{display:true,text:'cm',color:c.text}}
+    x:{type:'time',min:bounds.min,max:bounds.max,time:{unit},ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid}},
+    y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid},title:{display:true,text:'cm',color:c.text}}
   }}});
   document.getElementById('hsCompareLegend').innerHTML=datasets.map(ds=>`<span class="legend-item"><span class="legend-dot" style="background:${ds.borderColor}"></span>${ds.label}</span>`).join('') || `<span class="legend-item" style="color:var(--color-text-faint);">No stations with valid HS data are selected in this range</span>`;
   if(datasets.length) bindLegendToggles(hsCompareChart,[...document.getElementById('hsCompareLegend').children],datasets.map(ds=>ds.label),'hs-compare');
@@ -1392,7 +1392,7 @@ function selectedAverageSeries(ids,bucketMs){
 function renderTrendAverage(ids,bounds,windowHours){
   const bucketMs=(windowHours>24*21?24:1)*3600000;
   const s=selectedAverageSeries(ids,bucketMs);
-  const c=chartTextColors(), font={family:"'Courier Prime', monospace",size:11};
+  const c=chartTextColors(), font={family:"'Work Sans', sans-serif",size:11};
   const colors={temp:'#d9534f',wind:'#2f7fb8',precip:'#3a9d5d'};
   const windowLabel=document.getElementById('hoursLabel').textContent.toLowerCase();
   document.getElementById('trendTitle').textContent='Selected-Station Averages';
@@ -1417,7 +1417,7 @@ function renderTrendAverage(ids,bounds,windowHours){
    Stations with no working depth sensor, or an excluded HS trace, have no HN24 and are left out. */
 function hnCumAvailable(id){return !SUMMARY_PRECIP_EXCLUDED_IDS.has(id)&&!SNOW_GRAPH_EXCLUDED_IDS.has(id)&&!NO_SNOW_SENSOR_IDS.has(id);}
 function renderTrendHnCum(ids,bounds,windowHours){
-  const c=chartTextColors(), font={family:"'Courier Prime', monospace",size:11};
+  const c=chartTextColors(), font={family:"'Work Sans', sans-serif",size:11};
   const windowLabel=document.getElementById('hoursLabel').textContent.toLowerCase();
   document.getElementById('trendTitle').textContent='New Snow HN, Accumulated';
   if(trendChart){trendChart.destroy(); trendChart=null;}
@@ -1487,7 +1487,7 @@ function metricDataKind(m){return (m==='hnCum'||m==='hnHourly'||m==='newSnow')?'
 /* Tags only on snow and precip values (Ben, 2026-11-12): temperature, wind, RH and the mixed averages view carry none. */
 const TAGGED_TREND_METRICS=new Set(['snowHeight','precipTotal','hnCum']);
 function setTrendKind(m){const el=document.getElementById('trendKind'); if(el) el.innerHTML=TAGGED_TREND_METRICS.has(m)?dkTag(metricDataKind(m)):'';}
-function renderTrend(ids){chooseOpeningMetric(ids); setTrendKind(metric); if(metric==='precipTotal'||metric==='hnCum') ids=ids.filter(id=>!SUMMARY_PRECIP_EXCLUDED_IDS.has(id)); if(metric==='hnCum'){renderTrendHnCum(ids,axisBounds(),hours);return;} if(metric==='selectedAvg'){renderTrendAverage(ids,axisBounds(),hours);return;} const meta=METRIC_META[metric]; const bounds=axisBounds(); let earliestData=null; const datasets=ids.map(id=>{const s=STATIONS.find(x=>x.stationId===id); let raw; if(metric==='precipTotal'){raw=precipAccumSeries(windowedData(id)).map(d=>({measurementDateTime:d.measurementDateTime, precipTotal:d.hw}));} else {raw=windowedData(id).filter(d=>d[metric]!==undefined&&d[metric]!==null); if(metric==='snowHeight') raw=filterSnowSpikes(raw.filter(d=>Number.isFinite(numOf(d.snowHeight))),'snowHeight');} if(raw.length){const t=new Date(raw[0].measurementDateTime).getTime(); if(earliestData===null||t<earliestData) earliestData=t;} const data=raw.map(d=>({x:new Date(d.measurementDateTime),y:d[metric]})); return {label:s.name,data,borderColor:s.color,backgroundColor:s.color+'22',borderWidth:2,pointRadius:0,tension:.25,fill:false};}); const coverageMs=earliestData!==null?(bounds.max.getTime()-earliestData):0; const coverageHrs=coverageMs/3600000; const windowLabel=document.getElementById('hoursLabel').textContent.toLowerCase(); let subText=`Hourly observations · ${windowLabel} window`; if(earliestData!==null && coverageHrs < hours-1){subText += ` · only ${coverageHrs<24?Math.round(coverageHrs)+'h':Math.round(coverageHrs/24)+'d'} of data available in this range`;} else if(earliestData===null){subText += ' · no data available in this range';} document.getElementById('trendTitle').textContent=meta.label+' Trend'; document.getElementById('trendSub').textContent=subText; const c=chartTextColors(); if(trendChart)trendChart.destroy(); const yOpts=(metric==='snowHeight'||metric==='precipTotal')?{beginAtZero:true,min:0}:{}; const unit=timeUnitFor(hours); trendChart=new Chart(document.getElementById('trendChart'),{type:'line',data:{datasets},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:false},plugins:{legend:{display:false}},scales:{x:{type:'time',min:bounds.min,max:bounds.max,time:{unit},ticks:{color:c.text,font:{family:"'Courier Prime', monospace",size:11}},grid:{color:c.grid}},y:Object.assign({position:'right',ticks:{color:c.text,font:{family:"'Courier Prime', monospace",size:11}},grid:{color:c.grid}},yOpts)}}}); document.getElementById('trendLegend').innerHTML=ids.map(id=>{const s=STATIONS.find(x=>x.stationId===id); return `<span class="legend-item"><span class="legend-dot" style="background:${s.color}"></span>${s.name}</span>`}).join(''); bindLegendToggles(trendChart,[...document.getElementById('trendLegend').children],ids,'trend-stations');}
+function renderTrend(ids){chooseOpeningMetric(ids); setTrendKind(metric); if(metric==='precipTotal'||metric==='hnCum') ids=ids.filter(id=>!SUMMARY_PRECIP_EXCLUDED_IDS.has(id)); if(metric==='hnCum'){renderTrendHnCum(ids,axisBounds(),hours);return;} if(metric==='selectedAvg'){renderTrendAverage(ids,axisBounds(),hours);return;} const meta=METRIC_META[metric]; const bounds=axisBounds(); let earliestData=null; const datasets=ids.map(id=>{const s=STATIONS.find(x=>x.stationId===id); let raw; if(metric==='precipTotal'){raw=precipAccumSeries(windowedData(id)).map(d=>({measurementDateTime:d.measurementDateTime, precipTotal:d.hw}));} else {raw=windowedData(id).filter(d=>d[metric]!==undefined&&d[metric]!==null); if(metric==='snowHeight') raw=filterSnowSpikes(raw.filter(d=>Number.isFinite(numOf(d.snowHeight))),'snowHeight');} if(raw.length){const t=new Date(raw[0].measurementDateTime).getTime(); if(earliestData===null||t<earliestData) earliestData=t;} const data=raw.map(d=>({x:new Date(d.measurementDateTime),y:d[metric]})); return {label:s.name,data,borderColor:s.color,backgroundColor:s.color+'22',borderWidth:2,pointRadius:0,tension:.25,fill:false};}); const coverageMs=earliestData!==null?(bounds.max.getTime()-earliestData):0; const coverageHrs=coverageMs/3600000; const windowLabel=document.getElementById('hoursLabel').textContent.toLowerCase(); let subText=`Hourly observations · ${windowLabel} window`; if(earliestData!==null && coverageHrs < hours-1){subText += ` · only ${coverageHrs<24?Math.round(coverageHrs)+'h':Math.round(coverageHrs/24)+'d'} of data available in this range`;} else if(earliestData===null){subText += ' · no data available in this range';} document.getElementById('trendTitle').textContent=meta.label+' Trend'; document.getElementById('trendSub').textContent=subText; const c=chartTextColors(); if(trendChart)trendChart.destroy(); const yOpts=(metric==='snowHeight'||metric==='precipTotal')?{beginAtZero:true,min:0}:{}; const unit=timeUnitFor(hours); trendChart=new Chart(document.getElementById('trendChart'),{type:'line',data:{datasets},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:false},plugins:{legend:{display:false}},scales:{x:{type:'time',min:bounds.min,max:bounds.max,time:{unit},ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid}},y:Object.assign({position:'right',ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid}},yOpts)}}}); document.getElementById('trendLegend').innerHTML=ids.map(id=>{const s=STATIONS.find(x=>x.stationId===id); return `<span class="legend-item"><span class="legend-dot" style="background:${s.color}"></span>${s.name}</span>`}).join(''); bindLegendToggles(trendChart,[...document.getElementById('trendLegend').children],ids,'trend-stations');}
 function windFocusIds(ids){const hi=ids.filter(id=>WIND_DEFAULT_IDS.has(id)); return hi.length?hi:ids;}
 /* Wind speed classes per CAA OGRS 2016 (Observation Guidelines and Recording
    Standards for Weather, Snowpack and Avalanches), section 1.4.17 Wind speed.
@@ -1526,7 +1526,7 @@ function renderWindRose(ids){
     ctx.clearRect(0,0,W,H);
     if(!total){
       ctx.fillStyle=c.text; ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.font="12px 'Courier Prime', monospace";
+      ctx.font="12px 'Work Sans', sans-serif";
       ctx.fillText('No wind data', W/2, H/2);
       return;
     }
@@ -1543,7 +1543,7 @@ function renderWindRose(ids){
     const rings=4;
     ctx.strokeStyle=c.grid; ctx.lineWidth=0.5; ctx.fillStyle=c.text;
     ctx.textAlign='left'; ctx.textBaseline='middle';
-    ctx.font="9px 'Courier Prime', monospace";
+    ctx.font="9px 'Work Sans', sans-serif";
     for(let k=1;k<=rings;k++){
       const rr=R*k/rings;
       ctx.beginPath(); ctx.arc(cx,cy,rr,0,Math.PI*2); ctx.stroke();
@@ -1579,7 +1579,7 @@ function renderWindRose(ids){
 
     // Cardinal + intercardinal labels
     ctx.fillStyle=c.text; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.font="10px 'Courier Prime', monospace";
+    ctx.font="10px 'Work Sans', sans-serif";
     const labelR=R+12;
     for(let di=0;di<built.dirs.length;di++){
       // Only draw labels for the 8 main directions to reduce clutter
@@ -1592,7 +1592,7 @@ function renderWindRose(ids){
 
     // Legend at bottom
     ctx.textAlign='left'; ctx.textBaseline='middle';
-    ctx.font="10px 'Courier Prime', monospace";
+    ctx.font="10px 'Work Sans', sans-serif";
     const legendY=chartH+legendH/2;
     // Measure total legend width and center it
     let totalW=0;
@@ -1691,8 +1691,8 @@ function renderGust(ids){
       interaction:{mode:'nearest',intersect:false},
       plugins:{legend:{position:'bottom',onClick:keepOneLegendClick,labels:{color:c.text,font:{size:9},boxWidth:8,boxHeight:2}},tooltip:{callbacks:{label:ctx=>{const p=ctx.raw||{}; const d=p.dir!=null?` · from ${Math.round(p.dir)}°`:''; return `${ctx.dataset.label}: ${Number(ctx.parsed.y).toFixed(1)} km/h${d}`;}}}},
       scales:{
-        x:{type:'time',min:axisBounds().min,max:axisBounds().max,time:{unit:timeUnitFor(viewHours())},ticks:{color:c.text,font:{family:"'Courier Prime', monospace",size:11}},grid:{color:c.grid}},
-        y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Courier Prime', monospace",size:11}},grid:{color:c.grid},title:{display:true,text:'km/h',color:c.text}}
+        x:{type:'time',min:axisBounds().min,max:axisBounds().max,time:{unit:timeUnitFor(viewHours())},ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid}},
+        y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid},title:{display:true,text:'km/h',color:c.text}}
       }
     }
   });
@@ -1738,8 +1738,8 @@ function renderGustPeak(ids){
       interaction:{mode:'nearest',intersect:false},
       plugins:{legend:{position:'bottom',onClick:keepOneLegendClick,labels:{color:c.text,font:{size:9},boxWidth:8,boxHeight:2}}},
       scales:{
-        x:{type:'time',min:axisBounds().min,max:axisBounds().max,time:{unit:timeUnitFor(viewHours())},ticks:{color:c.text,font:{family:"'Courier Prime', monospace",size:11}},grid:{color:c.grid}},
-        y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Courier Prime', monospace",size:11}},grid:{color:c.grid},title:{display:true,text:'Gust km/h',color:c.text}}
+        x:{type:'time',min:axisBounds().min,max:axisBounds().max,time:{unit:timeUnitFor(viewHours())},ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid}},
+        y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid},title:{display:true,text:'Gust km/h',color:c.text}}
       }
     }
   });
@@ -1825,7 +1825,7 @@ function hourlyBarConfig(id,hours,fontSize,enlarged){
   const forecast=isHN?rdpsInline(id,()=>drawSnowChart(id)):null;
   const result=isHN ? pairData.hnIntervals(records.map(r=>({...r,newSnow:null})),from,to,1,{gaugeCheck:HN_GAUGE_CHECK_IDS.has(id),gaugeRecords:records,forecast:forecast||null}) : pairData.hwIntervals(records,from,to,1);
   const color=hourlyBandColor(s.elevation), c=chartTextColors();
-  const tick={color:c.text,font:{family:"'Courier Prime', monospace",size:fontSize}};
+  const tick={color:c.text,font:{family:"'Work Sans', sans-serif",size:fontSize}};
   const label=isHN?'HN':'HW';
   /* HSΔ since the range start beside the HN total (Ben, 10 Nov 2026; Conlan ISSW 2026 "Delta"): HS now minus HS at
      the start, 0 when lower. A check only, never used to change HN. Via hsDeltaSeries in assets/pair-comparison-data.js. */
@@ -1928,7 +1928,7 @@ function drawSnowChart(id){
     const series=precipAccumSeries(windowedData(id,state.hours));
     const pdata=series.map(d=>({x:new Date(d.measurementDateTime),y:d.hw}));
     if(snowCharts[id]) snowCharts[id].destroy();
-    snowCharts[id]=new Chart(ctx,{type:'line',data:{datasets:[{label:s.name+' HW',data:pdata,borderColor:s.color,backgroundColor:s.color+'22',borderWidth:3,pointRadius:0,tension:.2,fill:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{type:'time',time:{unit:state.hours<=48?'hour':'day'},ticks:{color:c.text,font:{family:"'Courier Prime', monospace",size:11}},grid:{color:c.grid}},y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Courier Prime', monospace",size:11}},grid:{color:c.grid},title:{display:true,text:'mm',color:c.text}}}}});
+    snowCharts[id]=new Chart(ctx,{type:'line',data:{datasets:[{label:s.name+' HW',data:pdata,borderColor:s.color,backgroundColor:s.color+'22',borderWidth:3,pointRadius:0,tension:.2,fill:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{type:'time',time:{unit:state.hours<=48?'hour':'day'},ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid}},y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid},title:{display:true,text:'mm',color:c.text}}}}});
     return;
   }
   let filtered=windowedData(id,state.hours).filter(d=>Number.isFinite(numOf(d[metricKey])));
@@ -1939,7 +1939,7 @@ function drawSnowChart(id){
   if(metricKey==='snowHeight') filtered=filterSnowSpikes(filtered,'snowHeight');
   const data=filtered.filter(d=>Number.isFinite(numOf(d[metricKey]))).map(d=>({x:new Date(d.measurementDateTime),y:Number(d[metricKey])}));
   if(snowCharts[id]) snowCharts[id].destroy();
-  snowCharts[id]=new Chart(ctx,{type:'line',data:{datasets:[{label:s.name+' '+(metricKey==='snowHeight'?'snow height':'new snow'),data,borderColor:s.color,backgroundColor:s.color+'22',borderWidth:3,pointRadius:0,tension:.2,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{type:'time',time:{unit:state.hours<=48?'hour':'day'},ticks:{color:c.text,font:{family:"'Courier Prime', monospace",size:11}},grid:{color:c.grid}},y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Courier Prime', monospace",size:11}},grid:{color:c.grid},title:{display:true,text:'cm',color:c.text}}}}});
+  snowCharts[id]=new Chart(ctx,{type:'line',data:{datasets:[{label:s.name+' '+(metricKey==='snowHeight'?'snow height':'new snow'),data,borderColor:s.color,backgroundColor:s.color+'22',borderWidth:3,pointRadius:0,tension:.2,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{type:'time',time:{unit:state.hours<=48?'hour':'day'},ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid}},y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:11}},grid:{color:c.grid},title:{display:true,text:'cm',color:c.text}}}}});
 }
 
 /* Draggable resize handles for panels */
@@ -2112,7 +2112,7 @@ function openSnowChartModal(id){
   } else if(metricKey==='precipTotal'){
     const series=precipAccumSeries(windowedData(id,state.hours));
     const pdata=series.map(d=>({x:new Date(d.measurementDateTime),y:d.hw}));
-    cfg={type:'line',data:{datasets:[{label:s.name+' HW',data:pdata,borderColor:s.color,backgroundColor:s.color+'22',borderWidth:3,pointRadius:0,tension:.2,fill:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{type:'time',time:{unit:state.hours<=48?'hour':'day'},ticks:{color:c.text,font:{family:"'Courier Prime', monospace",size:12}},grid:{color:c.grid}},y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Courier Prime', monospace",size:12}},grid:{color:c.grid},title:{display:true,text:'mm',color:c.text}}}}};
+    cfg={type:'line',data:{datasets:[{label:s.name+' HW',data:pdata,borderColor:s.color,backgroundColor:s.color+'22',borderWidth:3,pointRadius:0,tension:.2,fill:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{type:'time',time:{unit:state.hours<=48?'hour':'day'},ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:12}},grid:{color:c.grid}},y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:12}},grid:{color:c.grid},title:{display:true,text:'mm',color:c.text}}}}};
   } else {
     let filtered=windowedData(id,state.hours).filter(d=>Number.isFinite(numOf(d[metricKey])));
     if(metricKey==='newSnow' && !filtered.length){
@@ -2121,7 +2121,7 @@ function openSnowChartModal(id){
     }
     if(metricKey==='snowHeight') filtered=filterSnowSpikes(filtered,'snowHeight');
     const data=filtered.filter(d=>Number.isFinite(numOf(d[metricKey]))).map(d=>({x:new Date(d.measurementDateTime),y:Number(d[metricKey])}));
-    cfg={type:'line',data:{datasets:[{label:s.name+' '+(metricKey==='snowHeight'?'snow height':'new snow'),data,borderColor:s.color,backgroundColor:s.color+'22',borderWidth:3,pointRadius:0,tension:.2,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{type:'time',time:{unit:state.hours<=48?'hour':'day'},ticks:{color:c.text,font:{family:"'Courier Prime', monospace",size:12}},grid:{color:c.grid}},y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Courier Prime', monospace",size:12}},grid:{color:c.grid},title:{display:true,text:'cm',color:c.text}}}}};
+    cfg={type:'line',data:{datasets:[{label:s.name+' '+(metricKey==='snowHeight'?'snow height':'new snow'),data,borderColor:s.color,backgroundColor:s.color+'22',borderWidth:3,pointRadius:0,tension:.2,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{type:'time',time:{unit:state.hours<=48?'hour':'day'},ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:12}},grid:{color:c.grid}},y:{position:'right',beginAtZero:true,min:0,ticks:{color:c.text,font:{family:"'Work Sans', sans-serif",size:12}},grid:{color:c.grid},title:{display:true,text:'cm',color:c.text}}}}};
   }
   modal.classList.add('open');
   /* Click the line (anywhere in the plot) to mark that hour in the table below. */

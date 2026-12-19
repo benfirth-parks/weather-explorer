@@ -52,7 +52,7 @@ const COLORS = {
 export function radiationChartConfig({ records, from, to, hours, fontSize = 11, enlarged = false, theme = 'light', text, grid, netColor, formatTime }) {
   const r = radiationSeries(records, from, to);
   const col = COLORS[theme === 'dark' ? 'dark' : 'light'];
-  const tick = { color: text, font: { family: "'Courier Prime', monospace", size: fontSize } };
+  const tick = { color: text, font: { family: "'Work Sans', sans-serif", size: fontSize } };
   const note = r.meanNet === null
     ? 'No radiation readings in this period'
     : `Avg net ${fmt(r.meanNet)} W/m² · sun ${fmt(r.meanSw)} · longwave ${fmt(r.meanLw)}`;
