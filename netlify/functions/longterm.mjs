@@ -2,30 +2,17 @@
    Cleaned hourly rows for one Power BI station pair (long-term tool, /long-term/).
    Reads the same archive as /api/fts (NOAA LRGS first, then FTS360, then Avalanche Canada),
    including the yearly history files for older windows, and applies the report's cleaning
-   rules (long-term/assets/lt-qc.js). Windows are capped at one season of hourly rows. */
-import { readArchive, readHistory } from "./_weather-archive.mjs";
-import { cleanGaugeSpikes } from "../../assets/gauge-spikes.js";
-import { buildPairRows, HOUR_MS } from "../../long-term/assets/lt-qc.js";
-import { pairById, pairStations } from "../../long-term/assets/lt-pairs.js";
+   rules (long-term/assets/lt-qc.js). Windows are capped at 370 days of hourly rows; longer
+   ranges use /api/longterm-daily. */
+import { pairRows } from "./_longterm.mjs";
+import { HOUR_MS } from "../../long-term/assets/lt-qc.js";
+import { pairById } from "../../long-term/assets/lt-pairs.js";
 
 export const MAX_WINDOW_HOURS = 370 * 24;
-const LEAD_IN_HOURS = 30;
 
 const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json; charset=utf-8", ...extra }
 });
-
-async function stationRecords(stationId, fromMs, toMs) {
-  const archive = await readArchive(stationId);
-  const hot = archive.observations || [];
-  const hotStart = hot.length ? new Date(hot[0].measurementDateTime).getTime() : Infinity;
-  let recs = hot.filter((r) => { const t = new Date(r.measurementDateTime).getTime(); return t >= fromMs - 3 * HOUR_MS && t < toMs; });
-  if (fromMs < hotStart) {
-    try { recs = (await readHistory(stationId, fromMs, Math.min(toMs, hotStart))).concat(recs); }
-    catch (err) { console.warn(JSON.stringify({ event: "longterm-history-read-failed", stationId, error: err.message })); }
-  }
-  return { records: cleanGaugeSpikes(recs), lastSyncedAt: archive.lastSyncedAt || null, firstHot: hot[0]?.measurementDateTime || null };
-}
 
 export function parseWindow(params, now = Date.now()) {
   const toMs = params.get("to") ? new Date(params.get("to")).getTime() : now;
@@ -43,18 +30,11 @@ export default async (request) => {
   const w = parseWindow(params);
   if (w.error) return json({ error: w.error }, 400);
   try {
-    const leadFrom = w.fromMs - LEAD_IN_HOURS * HOUR_MS;
-    const ids = pairStations(pair);
-    const got = Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await stationRecords(id, leadFrom, w.toMs)])));
-    const rows = buildPairRows(
-      got[pair.primary].records, pair.hs2 ? got[pair.hs2].records : [], w.fromMs, w.toMs,
-      pair.fallback ? got[pair.fallback].records : []
-    );
-    const synced = ids.map((id) => got[id].lastSyncedAt).filter(Boolean).sort();
+    const { rows, lastRefresh } = await pairRows(pair, w.fromMs, w.toMs);
     return json({
       pair: pair.id, name: pair.name, stations: { primary: pair.primary, hs2: pair.hs2, fallback: pair.fallback },
-      from: new Date(w.fromMs).toISOString(), to: new Date(w.toMs).toISOString(),
-      lastRefresh: synced[0] || null, rows
+      from: new Date(w.fromMs).toISOString(), to: new Date(w.toMs).toISOString(), resolution: 1,
+      lastRefresh, rows
     }, 200, { "Cache-Control": rows.length ? "public, max-age=60, s-maxage=300, stale-while-revalidate=600" : "no-store" });
   } catch (err) {
     console.error(err);

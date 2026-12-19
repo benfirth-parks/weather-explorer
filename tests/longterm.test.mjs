@@ -78,7 +78,8 @@ test("daily summary groups by local day", () => {
   const rows = buildPairRows(series(Array.from({ length: 30 }, () => 40)), [], T0, T0 + 30 * HOUR_MS);
   const d = dailySummary(rows);
   assert.equal(d.length, 2);
-  assert.equal(d[0].hsAvg, 40);
+  assert.equal(d[0].hs, 40);
+  assert.equal(d[1].dHs24, 0);
   assert.equal(d[0].season, "2026-2027");
 });
 
@@ -93,4 +94,30 @@ test("window parsing: default 14 days, rejects bad and over-long windows", () =>
   assert.equal((w.toMs - w.fromMs) / HOUR_MS, 14 * 24 + 1);
   assert.ok(parseWindow(new URLSearchParams("from=x"), now).error);
   assert.ok(parseWindow(new URLSearchParams("from=2020-01-01&to=2026-01-01"), now).error);
+});
+
+import { resolutionFor, smoothRows } from "../long-term/assets/lt-qc.js";
+test("resolution widens with the range: 1 h to 7 d, 3 h to 31 d, 6 h to 120 d, then daily, weekly past 3 years", () => {
+  const D = 24 * HOUR_MS;
+  assert.deepEqual([3, 7, 8, 31, 32, 120, 121, 1100, 1101].map((d) => resolutionFor(d * D)), [1, 1, 3, 3, 6, 6, 24, 24, 168]);
+});
+test("smoothing: means, extremes, sums, vector-mean direction, calendar-day buckets", () => {
+  const rows = Array.from({ length: 48 }, (_, h) => ({
+    t: T0 + h * HOUR_MS, hs: 100 + h, tempAvg: h % 2 ? -2 : -4, tempLow: -5 - (h % 3), tempHigh: h,
+    wspd: 10, mxSpd: h === 5 ? 80 : 20, mxDir: h === 5 ? 90 : 180, dir: h % 2 ? 350 : 10,
+    hnFiltered: 1, h2o1: 0.5, h2o24: null, errorHs: 0
+  }));
+  const day = smoothRows(rows, 24);
+  assert.equal(day.length, 2);
+  assert.equal(day[0].t, T0); // T0 is local midnight
+  assert.equal(day[0].hs, 111.5);
+  assert.equal(day[0].tempAvg, -3);
+  assert.equal(day[0].tempLow, -7);
+  assert.equal(day[0].tempHigh, 23);
+  assert.equal(day[0].mxSpd, 80);
+  assert.equal(day[0].mxDir, 90);
+  assert.equal(day[0].hnFiltered, 24);
+  assert.equal(day[0].h2o1, 12);
+  assert.equal(day[0].dir, 0);
+  assert.equal(smoothRows(rows, 1), rows);
 });

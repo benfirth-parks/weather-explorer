@@ -29,3 +29,25 @@
 .lt-placeholder{padding:var(--space-10);text-align:center;color:var(--color-text-muted)}
 .lt-status{font-size:var(--text-sm);color:var(--color-text-muted);padding:var(--space-6);text-align:center}
 .lt-status.error{color:var(--color-error)}
+.lt-panel-next{margin-top:var(--space-4)}
+.lt-h3{font-size:var(--text-sm);font-weight:600;margin-bottom:var(--space-3)}
+.lt-rose-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4)}
+.lt-rose-title{font-size:var(--text-sm);font-weight:600;text-align:center;margin-bottom:var(--space-2)}
+.lt-rose-box{position:relative;height:42vh;min-height:300px}
+@media (max-width:900px){.lt-rose-grid{grid-template-columns:1fr}}
+.lt-table-wrap{max-height:60vh;overflow:auto;border:1px solid var(--color-divider);border-radius:var(--radius-md)}
+.lt-table{border-collapse:collapse;width:100%;font-size:var(--text-xs);font-variant-numeric:tabular-nums}
+.lt-table th{position:sticky;top:0;background:var(--color-surface-offset);font-weight:600;text-align:right;padding:6px 8px;border-bottom:1px solid var(--color-border);white-space:nowrap}
+.lt-table th:first-child,.lt-table td:first-child{text-align:left;white-space:nowrap}
+.lt-table td{text-align:right;padding:3px 8px;border-bottom:1px solid var(--color-divider)}
+.lt-table tbody tr:hover{background:var(--color-surface-offset)}
+.lt-table .lt-unit{font-weight:400;color:var(--color-text-faint)}
+.lt-table tr.lt-row-hs-error td:first-child{color:var(--color-text-faint);font-style:italic}
+.lt-table-note{margin:0 0 var(--space-2)}
+.lt-quick button:disabled{opacity:.4;cursor:default}
+.lt-zoom-info{align-self:center;font-size:var(--text-xs);color:var(--color-text-faint);margin-left:4px}
+.lt-hint{font-size:var(--text-xs);color:var(--color-text-faint)}
+.lt-select-box{position:absolute;top:0;bottom:24px;background:color-mix(in srgb,var(--color-primary) 18%,transparent);border-left:1px solid var(--color-primary);border-right:1px solid var(--color-primary);pointer-events:none}
+.lt-chart canvas{cursor:crosshair}
+.lt-pending{margin-bottom:var(--space-2);color:var(--color-warning)}
+.lt-field[hidden]{display:none}

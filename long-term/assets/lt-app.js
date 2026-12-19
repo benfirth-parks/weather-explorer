@@ -1,91 +1,157 @@
 /* Long-term tool: page state, tabs, slicers and data loading. One tab per Power BI page, in the
-   report's order. State lives in the URL hash so a view can be shared:
-   #tab=season-timegraph&pair=bosworth&from=2026-12-05&to=2026-12-19 */
-import { PAIRS, pairById } from "./lt-pairs.js";
-import { seasonStartMs, HOUR_MS, SITE_OFFSET_MS } from "./lt-qc.js";
-import { renderSeasonTimeGraph } from "./lt-charts.js";
+   report's order. The season tabs and the historic tabs keep separate time ranges, as the report's
+   pages had separate slicers. State lives in the URL hash so a view can be shared:
+   #tab=season-timegraph&pair=bosworth&from=2026-12-05&to=2026-12-19
 
+   Time segments (Ben, 19 Dec 2026): drag across any graph to zoom into that segment; Back returns
+   to the range before, Reset to the tab's default. Ranges up to 370 days load hourly data, longer
+   ones the daily summaries; the graphs smooth by range width (lt-qc.js resolutionFor). */
+import { PAIRS, pairById } from "./lt-pairs.js";
+import { seasonStartMs, seasonOf, HOUR_MS, SITE_OFFSET_MS } from "./lt-qc.js";
+import {
+  renderSeasonTimeGraph, renderSeasonDataTable, renderPrecipFocus, renderWindRose,
+  renderHxHs, renderHsStack, renderTempStack
+} from "./lt-charts.js";
+
+const DAY_MS = 24 * HOUR_MS;
+const HOURLY_MAX_MS = 370 * DAY_MS;
+const FIRST_MS = seasonStartMs("2015-2016");
+
+const GROUPS = {
+  season: { quick: [["3", "3 d"], ["7", "7 d"], ["14", "14 d"], ["30", "30 d"], ["season", "Season"]], def: "14" },
+  hx: { quick: [["365", "1 y"], ["1096", "3 y"], ["1826", "5 y"], ["all", "All"]], def: "all" },
+  stack: { quick: [], def: "all" }
+};
 const TABS = [
-  { id: "hx-hs",              label: "Hx HS",                  phase: 3 },
-  { id: "hx-hs-stack",        label: "Hx HS stack",            phase: 3 },
-  { id: "hx-temp-stack",      label: "Hx Temp stack",          phase: 3 },
-  { id: "hx-timegraph",       label: "Hx TimeGraph",           phase: 3 },
-  { id: "hx-datatable",       label: "Hx TimeGraph DataTable", phase: 3 },
-  { id: "season-timegraph",   label: "Season TimeGraph",       render: renderSeasonTimeGraph },
-  { id: "season-datatable",   label: "TimeGraph DataTable",    phase: 2 },
-  { id: "precip-focus",       label: "Precipitation Focus",    phase: 2 },
-  { id: "wind-rose",          label: "Wind Rose",              phase: 2 }
+  { id: "hx-hs",            label: "Hx HS",                  group: "hx",     render: renderHxHs },
+  { id: "hx-hs-stack",      label: "Hx HS stack",            group: "stack",  render: renderHsStack },
+  { id: "hx-temp-stack",    label: "Hx Temp stack",          group: "stack",  render: renderTempStack },
+  { id: "hx-timegraph",     label: "Hx TimeGraph",           group: "hx",     render: renderSeasonTimeGraph, title: "Historic Time Graph" },
+  { id: "hx-datatable",     label: "Hx TimeGraph DataTable", group: "hx",     render: renderSeasonDataTable, title: "Historic Time Graph and Data Table" },
+  { id: "season-timegraph", label: "Season TimeGraph",       group: "season", render: renderSeasonTimeGraph },
+  { id: "season-datatable", label: "TimeGraph DataTable",    group: "season", render: renderSeasonDataTable },
+  { id: "precip-focus",     label: "Precipitation Focus",    group: "season", render: renderPrecipFocus },
+  { id: "wind-rose",        label: "Wind Rose",              group: "season", render: renderWindRose }
 ];
 const DEFAULT_TAB = "season-timegraph";
-const DEFAULT_DAYS = 14;
-const DAY_MS = 24 * HOUR_MS;
 
 const $ = (id) => document.getElementById(id);
-const state = { tab: DEFAULT_TAB, pair: PAIRS[0].id, from: null, to: null, quick: String(DEFAULT_DAYS) };
+const state = {
+  tab: DEFAULT_TAB, pair: PAIRS[0].id,
+  ranges: { season: null, hx: null, stack: null }, // { from, to, quick } in ms
+  zoomStack: { season: [], hx: [], stack: [] }
+};
 let loadSeq = 0;
 const cache = new Map();
 
-/* Dates in the inputs are site-clock (UTC-6) calendar days. */
-const dayStr = (ms) => new Date(ms + SITE_OFFSET_MS).toISOString().slice(0, 10);
-const dayStartMs = (s) => Date.parse(s + "T00:00:00Z") - SITE_OFFSET_MS;
+const tabOf = () => TABS.find((t) => t.id === state.tab);
+const groupOf = () => tabOf().group;
+const range = () => state.ranges[groupOf()];
+
+/* Site-clock (UTC-6) text for the inputs and the hash. */
+const local = (ms) => new Date(ms + SITE_OFFSET_MS).toISOString();
+const dayStr = (ms) => local(ms).slice(0, 10);
+const hashTime = (ms) => (local(ms).slice(11, 16) === "00:00" ? dayStr(ms) : local(ms).slice(0, 16));
+const parseLocal = (s) => {
+  if (!/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(s || "")) return null;
+  const ms = Date.parse((s.length === 10 ? s + "T00:00" : s) + ":00Z") - SITE_OFFSET_MS;
+  return Number.isFinite(ms) ? ms : null;
+};
+const nowHour = () => Math.ceil(Date.now() / HOUR_MS) * HOUR_MS;
+
+function quickRange(group, q) {
+  const to = nowHour();
+  if (q === "all") return { from: FIRST_MS, to, quick: q };
+  if (q === "season") return { from: seasonStartMs(seasonOf(Date.now())), to, quick: q };
+  const days = Number(q);
+  const from = group === "season" ? parseLocal(dayStr(to - (days - 1) * DAY_MS)) : to - days * DAY_MS;
+  return { from, to, quick: q };
+}
+function ensureRange(group) {
+  if (!state.ranges[group]) state.ranges[group] = quickRange(group, GROUPS[group].def);
+}
 
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   if (TABS.some((t) => t.id === h.get("tab"))) state.tab = h.get("tab");
   if (pairById(h.get("pair"))) state.pair = h.get("pair");
-  if (/^\d{4}-\d{2}-\d{2}$/.test(h.get("from") || "")) { state.from = h.get("from"); state.quick = null; }
-  if (/^\d{4}-\d{2}-\d{2}$/.test(h.get("to") || "")) { state.to = h.get("to"); state.quick = null; }
-  if (!state.from || !state.to) applyQuick(state.quick || String(DEFAULT_DAYS));
+  const g = groupOf();
+  const from = parseLocal(h.get("from")), to = parseLocal(h.get("to"));
+  if (from != null && to != null && from < to) state.ranges[g] = { from, to, quick: null };
+  ensureRange(g);
 }
 function writeHash() {
-  const h = new URLSearchParams({ tab: state.tab, pair: state.pair, from: state.from, to: state.to });
+  const r = range();
+  const h = new URLSearchParams({ tab: state.tab, pair: state.pair });
+  if (groupOf() !== "stack") { h.set("from", hashTime(r.from)); h.set("to", hashTime(r.to)); }
   history.replaceState(null, "", "#" + h.toString());
-}
-function applyQuick(q) {
-  const now = Date.now();
-  state.quick = q;
-  state.to = dayStr(now);
-  if (q === "season") {
-    const d = new Date(now + SITE_OFFSET_MS);
-    const y = d.getUTCMonth() >= 6 ? d.getUTCFullYear() : d.getUTCFullYear() - 1;
-    state.from = dayStr(seasonStartMs(`${y}-${y + 1}`));
-  } else {
-    state.from = dayStr(now - (Number(q) - 1) * DAY_MS);
-  }
 }
 
 function drawControls() {
+  const g = groupOf(), r = range();
   $("ltTabs").innerHTML = "";
   for (const t of TABS) {
     const b = document.createElement("button");
     b.type = "button"; b.className = "lt-tab"; b.setAttribute("role", "tab");
     b.setAttribute("aria-selected", String(t.id === state.tab));
     b.textContent = t.label;
-    if (t.phase) { const s = document.createElement("span"); s.className = "lt-soon"; s.textContent = "soon"; b.appendChild(s); }
-    b.addEventListener("click", () => { state.tab = t.id; update(); });
+    b.addEventListener("click", () => { state.tab = t.id; ensureRange(groupOf()); update(); });
     $("ltTabs").appendChild(b);
   }
   const sel = $("ltPair");
   if (!sel.options.length) for (const p of PAIRS) sel.add(new Option(p.name, p.id));
   sel.value = state.pair;
-  $("ltFrom").value = state.from; $("ltTo").value = state.to;
-  for (const b of $("ltQuick").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.days === state.quick));
+  const showRange = g !== "stack";
+  for (const id of ["ltFromField", "ltToField", "ltRangeField", "ltZoomField"]) $(id).hidden = !showRange;
+  $("ltFrom").value = dayStr(r.from);
+  $("ltTo").value = dayStr(r.to - 1);
+  $("ltQuick").innerHTML = "";
+  for (const [q, label] of GROUPS[g].quick) {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.q = q; b.textContent = label;
+    b.setAttribute("aria-pressed", String(r.quick === q));
+    $("ltQuick").appendChild(b);
+  }
+  $("ltBack").disabled = !state.zoomStack[g].length;
+  $("ltZoomInfo").textContent = r.quick ? "" : `${fmtSpan(r.to - r.from)} selected`;
+}
+const fmtSpan = (ms) => {
+  const h = Math.round(ms / HOUR_MS);
+  return h < 48 ? `${h} h` : h < 24 * 60 ? `${Math.round(h / 24)} days` : h < 24 * 730 ? `${Math.round(h / 24 / 30.4)} months` : `${(h / 24 / 365.25).toFixed(1)} years`;
+};
+
+function setRange(r, { pushZoom = false } = {}) {
+  const g = groupOf();
+  if (pushZoom) state.zoomStack[g].push(range());
+  else state.zoomStack[g] = [];
+  state.ranges[g] = r;
+  update();
 }
 
-async function fetchRows() {
-  const fromMs = dayStartMs(state.from);
-  const toMs = Math.min(dayStartMs(state.to) + DAY_MS, Math.ceil(Date.now() / HOUR_MS) * HOUR_MS + HOUR_MS);
-  const key = `${state.pair}|${fromMs}|${toMs}`;
-  if (!cache.has(key)) {
-    const q = new URLSearchParams({ pair: state.pair, from: new Date(fromMs).toISOString(), to: new Date(toMs).toISOString() });
-    cache.set(key, fetch(`/api/longterm?${q}`).then(async (r) => {
-      const body = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(body.error || `HTTP ${r.status}`);
+async function getJSON(url) {
+  if (!cache.has(url)) {
+    const p = fetch(url).then(async (res) => {
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
       return body;
-    }));
-    cache.get(key).catch(() => cache.delete(key));
+    });
+    cache.set(url, p);
+    p.then((b) => { if (b.pending?.length) setTimeout(() => cache.delete(url), 60_000); }, () => cache.delete(url));
   }
-  return cache.get(key);
+  return cache.get(url);
+}
+/* Hourly rows for ranges up to 370 days, daily summaries beyond (and for the stack tabs). */
+async function loadData() {
+  const g = groupOf(), r = range();
+  const daily = g === "stack" || r.to - r.from > HOURLY_MAX_MS;
+  if (daily) {
+    const d = await getJSON(`/api/longterm-daily?pair=${encodeURIComponent(state.pair)}`);
+    const rows = g === "stack" ? d.rows : d.rows.filter((x) => x.t >= r.from && x.t < r.to);
+    return { ...d, rows, resolution: 24, from: r.from, to: r.to };
+  }
+  const q = new URLSearchParams({ pair: state.pair, from: new Date(r.from).toISOString(), to: new Date(Math.min(r.to, nowHour())).toISOString() });
+  const d = await getJSON(`/api/longterm?${q}`);
+  return { ...d, resolution: 1, from: r.from, to: r.to };
 }
 
 function status(text, isError) {
@@ -99,30 +165,55 @@ function status(text, isError) {
 async function update() {
   drawControls();
   writeHash();
-  const tab = TABS.find((t) => t.id === state.tab);
-  if (!tab.render) {
-    $("ltMain").innerHTML = `<div class="lt-panel lt-placeholder"><h2></h2><p>This page is being rebuilt from the Power BI report and arrives in phase ${tab.phase}.</p></div>`;
-    $("ltMain").querySelector("h2").textContent = tab.label;
-    return;
-  }
+  const tab = tabOf();
   const seq = ++loadSeq;
   status("Loading…");
   try {
-    const data = await fetchRows();
+    const data = await loadData();
     if (seq !== loadSeq) return;
-    const r = $("ltRefresh").querySelector("b");
-    r.textContent = data.lastRefresh ? window.siteTime.format(Date.parse(data.lastRefresh), { dateStyle: "medium", timeStyle: "short", hour12: false }) + " MT" : "–";
-    if (!data.rows.length) { status("No data for this station in this range."); return; }
-    tab.render($("ltMain"), data, pairById(state.pair));
+    const b = $("ltRefresh").querySelector("b");
+    if (data.lastRefresh) b.textContent = window.siteTime.format(Date.parse(data.lastRefresh), { dateStyle: "medium", timeStyle: "short", hour12: false }) + " MT";
+    if (!data.rows.length) {
+      status(data.pending?.length ? "The historic summaries for this station are still being built. Try again in a minute." : "No data for this station in this range.");
+      return;
+    }
+    tab.render($("ltMain"), data, pairById(state.pair), {
+      title: tab.title,
+      onSelect: (from, to) => {
+        const f = Math.floor(from / HOUR_MS) * HOUR_MS, t = Math.ceil(to / HOUR_MS) * HOUR_MS;
+        if (t - f >= 2 * HOUR_MS) setRange({ from: f, to: t, quick: null }, { pushZoom: true });
+      },
+      onBack: () => back()
+    });
+    if (data.pending?.length) {
+      const n = document.createElement("div");
+      n.className = "lt-sub lt-pending";
+      n.textContent = `Still building: ${data.pending.join(", ")}. These seasons fill in within the hour.`;
+      $("ltMain").prepend(n);
+    }
   } catch (err) {
     if (seq === loadSeq) status(`Could not load data: ${err.message}`, true);
   }
 }
+function back() {
+  const s = state.zoomStack[groupOf()];
+  if (!s.length) return;
+  state.ranges[groupOf()] = s.pop();
+  update();
+}
 
 $("ltPair").addEventListener("change", (e) => { state.pair = e.target.value; update(); });
-$("ltFrom").addEventListener("change", (e) => { if (e.target.value) { state.from = e.target.value; state.quick = null; if (state.from > state.to) state.to = state.from; update(); } });
-$("ltTo").addEventListener("change", (e) => { if (e.target.value) { state.to = e.target.value; state.quick = null; if (state.to < state.from) state.from = state.to; update(); } });
-$("ltQuick").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { applyQuick(b.dataset.days); update(); } });
+$("ltFrom").addEventListener("change", (e) => {
+  const f = parseLocal(e.target.value); if (f == null) return;
+  const r = range(); setRange({ from: f, to: Math.max(r.to, f + DAY_MS), quick: null });
+});
+$("ltTo").addEventListener("change", (e) => {
+  const t = parseLocal(e.target.value); if (t == null) return;
+  const r = range(); setRange({ from: Math.min(r.from, t), to: t + DAY_MS, quick: null });
+});
+$("ltQuick").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setRange(quickRange(groupOf(), b.dataset.q)); });
+$("ltBack").addEventListener("click", back);
+$("ltReset").addEventListener("click", () => setRange(quickRange(groupOf(), GROUPS[groupOf()].def)));
 window.addEventListener("hashchange", () => { readHash(); update(); });
 
 readHash();

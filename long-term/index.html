@@ -30,12 +30,13 @@
   <nav class="lt-tabs" id="ltTabs" role="tablist" aria-label="Report pages"></nav>
   <section class="lt-controls">
     <label class="lt-field">Station<select id="ltPair"></select></label>
-    <label class="lt-field">From<input type="date" id="ltFrom"></label>
-    <label class="lt-field">To<input type="date" id="ltTo"></label>
-    <div class="lt-field">Range<div class="lt-quick" id="ltQuick">
-      <button type="button" data-days="3">3 d</button><button type="button" data-days="7">7 d</button>
-      <button type="button" data-days="14">14 d</button><button type="button" data-days="30">30 d</button>
-      <button type="button" data-days="season">Season</button></div></div>
+    <label class="lt-field" id="ltFromField">From<input type="date" id="ltFrom" min="2015-07-01"></label>
+    <label class="lt-field" id="ltToField">To<input type="date" id="ltTo" min="2015-07-01"></label>
+    <div class="lt-field" id="ltRangeField">Range<div class="lt-quick" id="ltQuick"></div></div>
+    <div class="lt-field" id="ltZoomField">Segment<div class="lt-quick">
+      <button type="button" id="ltBack" title="Back to the range before the last zoom">← Back</button>
+      <button type="button" id="ltReset" title="Back to the default range">Reset</button>
+      <span class="lt-zoom-info" id="ltZoomInfo"></span></div></div>
     <div class="lt-refresh" id="ltRefresh">Last refresh<b>–</b></div>
   </section>
   <main class="lt-main" id="ltMain"></main>

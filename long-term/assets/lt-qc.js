@@ -148,24 +148,65 @@ export function buildPairRows(primary, secondary, fromMs, toMs, fallback = []) {
   return rows.filter((r) => r.t >= fromMs && r.t < toMs);
 }
 
-/* Daily summaries for the historic pages (season stacks): one row per local day. */
+/* Daily summaries for the historic pages: smoothRows at 24 h on the site clock, tagged with the
+   season, with dHs24 as the change in daily mean HS from the day before. */
 export function dailySummary(rows) {
-  const days = new Map();
-  for (const r of rows) {
-    const d = new Date(r.t + SITE_OFFSET_MS); d.setUTCHours(0, 0, 0, 0);
-    const k = d.getTime() - SITE_OFFSET_MS;
-    let b = days.get(k);
-    if (!b) { b = { t: k, hs: [], tempAvg: [], tempLow: null, tempHigh: null, hn: 0, h2o: 0 }; days.set(k, b); }
-    if (r.hs != null) b.hs.push(r.hs);
-    if (r.tempAvg != null) b.tempAvg.push(r.tempAvg);
-    if (r.tempLow != null) b.tempLow = b.tempLow == null ? r.tempLow : Math.min(b.tempLow, r.tempLow);
-    if (r.tempHigh != null) b.tempHigh = b.tempHigh == null ? r.tempHigh : Math.max(b.tempHigh, r.tempHigh);
-    if (r.hnFiltered != null) b.hn += r.hnFiltered;
-    if (r.h2o1 != null) b.h2o += r.h2o1;
+  const days = smoothRows(rows, 24);
+  let prev = null;
+  return days.map((d) => {
+    const { hsRaw, hsFilled, dHs1, h2oTotal, ...keep } = d;
+    const out = { ...keep, season: seasonOf(d.t), dHs24: d.hs != null && prev?.hs != null && d.t - prev.t === 24 * HOUR_MS ? Math.round((d.hs - prev.hs) * 10) / 10 : null };
+    prev = d;
+    return out;
+  });
+}
+
+/* ---- Smoothing by range width (Ben, 19 Dec 2026: wider ranges smooth out the noise, narrower
+   ones show more detail). The graphs draw buckets of resolutionFor(span) hours: hourly up to 7 days,
+   3 h to a month, 6 h to 4 months, daily to 3 years, weekly beyond. Tables stay at the data's own step. */
+export function resolutionFor(spanMs) {
+  const d = spanMs / (24 * HOUR_MS);
+  return d <= 7 ? 1 : d <= 31 ? 3 : d <= 120 ? 6 : d <= 1100 ? 24 : 168;
+}
+const MEAN = ["tempAvg", "rh", "wspd", "hs", "hs2", "hsFilled", "hsRaw", "dHs24"];
+const SUM = ["hnFiltered", "h2o1", "dHs1"];
+export function smoothRows(rows, stepHours) {
+  if (!(stepHours > 1)) return rows;
+  const step = stepHours * HOUR_MS;
+  const out = [];
+  let b = null;
+  const flush = () => {
+    if (!b) return;
+    const r = { t: b.t, res: stepHours };
+    for (const k of MEAN) r[k] = b.n[k] ? Math.round((b.s[k] / b.n[k]) * 10) / 10 : null;
+    for (const k of SUM) r[k] = b.n[k] ? Math.round(b.s[k] * 10) / 10 : null;
+    r.tempLow = b.tempLow; r.tempHigh = b.tempHigh; r.mxSpd = b.mxSpd; r.mxDir = b.mxDir;
+    r.hn24Filtered = b.hn24; r.h2o24 = b.h2o24; r.h2oTotal = b.h2oTotal;
+    r.dir = b.dn ? Math.round(((Math.atan2(b.u, b.v) * 180) / Math.PI + 360) % 360) : null;
+    r.errorHs = b.hours && b.err === b.hours ? ERROR_HS_MARK : 0;
+    out.push(r);
+  };
+  for (const x of rows) {
+    /* Buckets start on the site clock (UTC-6), so daily buckets are calendar days. */
+    const t = Math.floor((x.t + SITE_OFFSET_MS) / step) * step - SITE_OFFSET_MS;
+    if (!b || b.t !== t) {
+      flush();
+      b = { t, s: {}, n: {}, tempLow: null, tempHigh: null, mxSpd: null, mxDir: null, hn24: null, h2o24: null, h2oTotal: null, u: 0, v: 0, dn: 0, err: 0, hours: 0 };
+    }
+    b.hours++;
+    if (x.errorHs) b.err++;
+    for (const k of [...MEAN, ...SUM]) if (x[k] != null) { b.s[k] = (b.s[k] || 0) + x[k]; b.n[k] = (b.n[k] || 0) + 1; }
+    if (x.tempLow != null) b.tempLow = b.tempLow == null ? x.tempLow : Math.min(b.tempLow, x.tempLow);
+    if (x.tempHigh != null) b.tempHigh = b.tempHigh == null ? x.tempHigh : Math.max(b.tempHigh, x.tempHigh);
+    if (x.mxSpd != null && (b.mxSpd == null || x.mxSpd > b.mxSpd)) { b.mxSpd = x.mxSpd; b.mxDir = x.mxDir ?? null; }
+    if (x.hn24Filtered != null) b.hn24 = b.hn24 == null ? x.hn24Filtered : Math.max(b.hn24, x.hn24Filtered);
+    if (x.h2o24) b.h2o24 = (b.h2o24 || 0) + x.h2o24;
+    if (x.h2oTotal != null) b.h2oTotal = x.h2oTotal;
+    if (x.dir != null) {
+      const w = x.wspd != null && x.wspd > 0 ? x.wspd : 1;
+      b.u += w * Math.sin((x.dir * Math.PI) / 180); b.v += w * Math.cos((x.dir * Math.PI) / 180); b.dn++;
+    }
   }
-  const mean = (a) => (a.length ? r1(a.reduce((x, y) => x + y, 0) / a.length) : null);
-  return [...days.values()].sort((a, b) => a.t - b.t).map((b) => ({
-    t: b.t, season: seasonOf(b.t), hsAvg: mean(b.hs), tempAvg: mean(b.tempAvg),
-    tempLow: b.tempLow, tempHigh: b.tempHigh, hn: r1(b.hn), h2o: r1(b.h2o)
-  }));
+  flush();
+  return out;
 }

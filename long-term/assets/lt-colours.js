@@ -3,6 +3,7 @@
 export const SERIES = {
   tempHigh:     { label: "Temp high (°C)",       color: "#702254" },
   tempLow:      { label: "Temp low (°C)",        color: "#F3009B" },
+  tempAvg:      { label: "Avg temp (°C)",        color: "#B0127A" },
   tempRoad:     { label: "Road temp (°C)",       color: "#F3B4DC" },
   wspd:         { label: "Avg wind (km/h)",      color: "#95E191" },
   mxSpd:        { label: "Max wind (km/h)",      color: "#0A9500" },
