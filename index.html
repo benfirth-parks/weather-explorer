@@ -14,6 +14,8 @@
     }
   </script>
 <title>Rockies Weather Explorer</title>
+<meta name="description" content="Live weather station observations, snow depth and new snow for Banff, Yoho, Kootenay, Jasper, Waterton and Kananaskis.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d7f8a'/%3E%3Cpath d='M4 24L11 12L15 17L20 8L28 24Z' fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Work+Sans:wght@300..700&display=swap" rel="stylesheet">
@@ -23,6 +25,7 @@
 <script src="https://cdn.jsdelivr.net/npm/leaflet-lasso/dist/leaflet-lasso.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<script>if(window.Chart&&Chart.defaults.scales&&Chart.defaults.scales.time){Object.assign(Chart.defaults.scales.time.ticks,{maxRotation:0,autoSkipPadding:14});}</script>
 <script src="/assets/site-time.js"></script>
 <script src="/assets/default-groups.js"></script>
 <style>
@@ -559,6 +562,23 @@ td.fresh-ok,td.fresh-stale,td.fresh-unknown{font-family:var(--font-mono);font-we
 @media (prefers-color-scheme: dark){:root:not([data-theme]) .feed-status-banner{background:#3a2c12;color:#f1d39a;border-bottom-color:#7a5a1e;}}
 </style>
 <script src="/assets/feed-status.js" defer></script>
+<style id="ui-cleanup">
+/* UI cleanup (site audit, 2026-12-19): readability, keyboard focus and phone header. Layout and flow unchanged. */
+.kpi-pair-title,.kpi-stat-label{font-size:11px;}
+.twilight-info .twilight-label,.river-info .river-label,.ai-chat-panel-foot{font-size:10px;}
+.hn-gauge-flag{font-size:11px;}
+.station-name .mono{font-size:10px!important;}
+.station-item:focus-visible{outline:2px solid var(--color-primary);outline-offset:-2px;}
+.season-icon{display:none;width:16px;height:16px;}
+@media (max-width: 768px){
+  .brand{min-width:0;}
+  .brand-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .season-icon{display:block;}
+  .season-btn .caret{display:none;}
+  .main{padding-bottom:136px;}
+  .mtab-badge{font-size:10px;}
+}
+</style>
 </head>
 <body>
 <div class="app">
@@ -590,7 +610,7 @@ td.fresh-ok,td.fresh-stale,td.fresh-unknown{font-family:var(--font-mono);font-we
 <a class="twilight-info" id="twilightInfo" href="https://www.timeanddate.com/sun/canada/banff" target="_blank" rel="noopener noreferrer" title="Civil twilight end for Banff today · click for full sun times"><span class="twilight-time" id="twilightTime">—</span><span class="twilight-label">Civil twilight · Banff</span></a>
 <a class="river-info" id="riverInfo" href="https://wateroffice.ec.gc.ca/report/real_time_e.html?stn=05BB001" target="_blank" rel="noopener noreferrer" title="Bow River at Banff (05BB001) discharge · Environment and Climate Change Canada · click for full station page"><span class="river-value" id="riverValue">—</span><span class="river-label">Bow Banff River · m³/s</span></a>
 <div class="season-menu" data-season="summer">
-  <button type="button" class="season-btn" aria-haspopup="true" aria-expanded="false" aria-controls="summerPanel"><span>Summer</span><svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></button>
+  <button type="button" class="season-btn" aria-haspopup="true" aria-expanded="false" aria-controls="summerPanel" aria-label="Summer links"><svg class="season-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Summer</span><svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></button>
   <div class="season-panel" id="summerPanel" role="menu">
     <a href="https://firesmoke.ca/forecasts/current/" target="_blank" rel="noopener noreferrer" role="menuitem">Smoke forecast (FireSmoke)<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg></a>
     <a href="https://mountainconditions.ca/reports/list" target="_blank" rel="noopener noreferrer" role="menuitem">Mountain Conditions Reports<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg></a>
@@ -598,7 +618,7 @@ td.fresh-ok,td.fresh-stale,td.fresh-unknown{font-family:var(--font-mono);font-we
   </div>
 </div>
 <div class="season-menu" data-season="winter">
-  <button type="button" class="season-btn" aria-haspopup="true" aria-expanded="false" aria-controls="winterPanel"><span>Winter</span><svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></button>
+  <button type="button" class="season-btn" aria-haspopup="true" aria-expanded="false" aria-controls="winterPanel" aria-label="Winter links"><svg class="season-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg><span>Winter</span><svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></button>
   <div class="season-panel" id="winterPanel" role="menu">
     <a href="https://www.skibig3.com/snow-conditions/" target="_blank" rel="noopener noreferrer" role="menuitem">SkiBig3 snow conditions<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg></a>
     <a href="https://avid-dx-sandbox.avalanche.ca/MIN" target="_blank" rel="noopener noreferrer" role="menuitem">Avalanche Canada MIN viewer<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg></a>
@@ -615,9 +635,9 @@ td.fresh-ok,td.fresh-stale,td.fresh-unknown{font-family:var(--font-mono);font-we
     <div class="map-toolbar"><button class="btn" id="lassoBtn">Lasso select</button></div>
     <div class="map-hint" id="mapHint">Draw a shape around stations to select them</div>
   </div>
-  <div class="sidebar-section"><h2>Main time range</h2><div class="range-controls"><div class="range-chip-row" id="presetChips"><button class="chip" data-hours="6">6h</button><button class="chip" data-hours="24">1d</button><button class="chip" data-hours="36">36h</button><button class="chip" data-hours="48">48h</button><button class="chip active" data-hours="72">72h</button><button class="chip" data-hours="96">96h</button><button class="chip" data-hours="168">7d</button><button class="chip" data-hours="240">10d</button><button class="chip" data-hours="480">20d</button><button class="chip" data-hours="720">30d</button><button class="chip" data-hours="1440">60d</button><button class="chip" data-hours="2160">90d</button><button class="chip" data-hours="4320">180d</button><button class="chip" data-hours="8640">360d</button><button class="chip" data-hours="87600" title="Full archived history for the selected stations">All</button></div><div class="date-range-row"><label class="date-field"><span class="date-field-label">From</span><input type="date" id="fromDate"></label><label class="date-field"><span class="date-field-label">To</span><input type="date" id="toDate"></label></div><div class="range-label"><span id="hoursLabel">Last 72 hours</span><span class="mono">Or pick From/To dates (MST)</span></div></div></div>
+  <div class="sidebar-section"><h2>Main time range</h2><div class="range-controls"><div class="range-chip-row" id="presetChips"><button class="chip" data-hours="6">6h</button><button class="chip" data-hours="24">1d</button><button class="chip" data-hours="36">36h</button><button class="chip" data-hours="48">48h</button><button class="chip active" data-hours="72">72h</button><button class="chip" data-hours="96">96h</button><button class="chip" data-hours="168">7d</button><button class="chip" data-hours="240">10d</button><button class="chip" data-hours="480">20d</button><button class="chip" data-hours="720">30d</button><button class="chip" data-hours="1440">60d</button><button class="chip" data-hours="2160">90d</button><button class="chip" data-hours="4320">180d</button><button class="chip" data-hours="8640">360d</button><button class="chip" data-hours="87600" title="Full archived history for the selected stations">All</button></div><div class="date-range-row"><label class="date-field"><span class="date-field-label">From</span><input type="date" id="fromDate"></label><label class="date-field"><span class="date-field-label">To</span><input type="date" id="toDate"></label></div><div class="range-label"><span id="hoursLabel">Last 72 hours</span><span class="mono">Or pick From/To dates (MT)</span></div></div></div>
   <div class="sidebar-section"><h2>Stations (<span id="stationCountLabel">16</span>)</h2><div class="range-chip-row" style="margin-bottom:var(--space-3);"><button class="chip group-chip active" data-group="1">Group 1 · Banff VS</button><button class="chip group-chip" data-group="2">Group 2 · Banff Fire</button><button class="chip group-chip" data-group="3">Group 3 · Jasper VS</button><button class="chip group-chip" data-group="4">Group 4 · Jasper Fire</button><button class="chip group-chip" data-group="5">Group 5 · Waterton</button><button class="chip group-chip" data-group="6">Group 6 · Kananaskis</button></div><div class="default-groups-row" id="defaultGroupsRow"></div><div class="elev-filter"><div class="elev-head"><span>Elevation band</span><span class="mono" id="elevRangeLabel">1289–2930 m</span></div><div class="dual-range" id="elevDualRange"><div class="track"></div><div class="track-fill" id="elevTrackFill"></div><input type="range" id="elevMin" aria-label="Minimum station elevation"><input type="range" id="elevMax" aria-label="Maximum station elevation"></div><div class="elev-band-row" id="elevBandRow"></div></div><div class="station-list" id="stationList"></div><div class="btn-row"><button class="btn btn-ghost" id="selectAllBtn">Select all</button><button class="btn btn-ghost" id="clearBtn">Clear</button></div></div>
-  <div class="sidebar-section" style="border-bottom:none;flex:1;"><h2>About</h2><p style="font-size:var(--text-xs);color:var(--color-text-muted);line-height:1.6;">Select stations from the list, click map markers, or lasso-select multiple stations. The main trend and wind diagnostics use the main time slider. Snow depth cards below have their own per-station controls and default to 24 hours. Drag any panel's bottom-right corner to resize it. All stations in this app are FTS360 stations. Group 1 is Banff Visitor Safety, Group 2 Banff Fire, Group 3 Jasper Visitor Safety and Group 4 Jasper Fire; only Group 1 is selected on load unless you turn on other groups and tap "Make these groups my default" (remembered on this device). Stations above 2200 m are emphasized in wind views by default. See the <a href="https://playground.dx.dev.avalanche.ca/meteograms" target="_blank" rel="noopener noreferrer" style="color:var(--color-primary);">Avid forecast meteograms</a> for the official forecast.</p></div>
+  <div class="sidebar-section" style="border-bottom:none;flex:1;"><h2>About</h2><p style="font-size:var(--text-xs);color:var(--color-text-muted);line-height:1.6;">Select stations from the list, click map markers, or lasso-select several. The main trend and wind graphs follow the main time range; the snow depth cards below have their own controls and open on 24 hours. Drag a panel's bottom-right corner to resize it. Readings come from the stations' GOES satellite feed (NOAA), with FTS360 and Avalanche Canada as backups; the Kananaskis stations come from Avalanche Canada. Group 1 is Banff Visitor Safety, Group 2 Banff Fire, Group 3 Jasper Visitor Safety, Group 4 Jasper Fire, Group 5 Waterton and Group 6 Kananaskis. Only Group 1 is selected on load unless you turn on other groups and tap "Make these groups my default" (remembered on this device). A green dot beside a station means its observations loaded; amber means they could not be loaded. All times are Alberta clock time (MT, UTC−6). Stations above 2200 m are emphasized in wind views by default. See the <a href="https://playground.dx.dev.avalanche.ca/meteograms" target="_blank" rel="noopener noreferrer" style="color:var(--color-primary);">Avid forecast meteograms</a> for the official forecast.</p></div>
 </aside>
 <main class="main">
   <div class="charts-pane">
@@ -657,7 +677,7 @@ td.fresh-ok,td.fresh-stale,td.fresh-unknown{font-family:var(--font-mono);font-we
 <dt>No snow figures</dt><dd>Ridge-top stations (Vulture Peak, Bosworth Upper, Lookout, Simpson Upper, Whymper) and stations without a working depth sensor (Skoki, Lake Louise, Boulder Creek, Castle, Vermillion Crossing) show — for HN24, HST and HS.</dd>
 </dl></details></div>
       <div class="panel" style="margin:var(--space-5);">
-        <div class="panel-header"><div><div class="panel-title"><span id="trendTitle">Temperature trend</span><span id="trendKind"></span></div><div class="panel-title-sub" id="trendSub">Hourly observations</div></div><div><select class="small-select" id="mainMetricSelect"><option value="airTempAvg">Air temperature</option><option value="snowHeight">Snow height</option><option value="windSpeedAvg">Wind speed avg</option><option value="relativeHumidity">Relative humidity</option><option value="precipTotal">Precipitation HW (mm)</option><option value="hnCum">New snow HN, accumulated (cm)</option><option value="selectedAvg" selected>Averages: temp, wind, precip</option></select></div></div>
+        <div class="panel-header"><div><div class="panel-title"><span id="trendTitle">Temperature trend</span><span id="trendKind"></span></div><div class="panel-title-sub" id="trendSub">Hourly observations</div></div><div><select class="small-select" id="mainMetricSelect" aria-label="Main graph metric"><option value="airTempAvg">Air temperature</option><option value="snowHeight">Snow height</option><option value="windSpeedAvg">Wind speed avg</option><option value="relativeHumidity">Relative humidity</option><option value="precipTotal">Precipitation HW (mm)</option><option value="hnCum">New snow HN, accumulated (cm)</option><option value="selectedAvg" selected>Averages: temp, wind, precip</option></select></div></div>
         <div class="chart-box tall"><canvas id="trendChart"></canvas></div>
         <div class="legend-row" id="trendLegend"></div>
         <div class="resize-handle" data-target="self"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v6h-6M15 21L21 15"/></svg></div>
@@ -845,7 +865,7 @@ const markers={};
 
 
 STATIONS.filter(s=>s.latitude!=null&&s.longitude!=null).forEach(s=>{
-  const m=L.marker([s.latitude,s.longitude],{icon:markerIcon(s.color,selected.has(s.stationId))}).addTo(markerLayer);
+  const m=L.marker([s.latitude,s.longitude],{icon:markerIcon(s.color,selected.has(s.stationId)),title:s.name,alt:s.name}).addTo(markerLayer);
   const groupTag=' · Group '+s.group+' · '+(GROUP_LABELS[s.group]||'');
   m.bindPopup(`<strong>${s.name}</strong><br><span style="color:${cssVar('--color-text-muted')};font-size:12px;">${s.park} · ${s.elevation} m${groupTag}</span>`);
   m.on('click',()=>toggleStation(s.stationId));
@@ -895,7 +915,10 @@ function renderStationList(){
     const provTag=(s.provisional&&!s.noFeed)?'<span class="mono" title="Position and elevation are provisional — please confirm" style="font-size:9px;color:var(--color-text-faint);border:1px dashed var(--color-border);border-radius:var(--radius-sm);padding:1px 4px;margin-left:2px;vertical-align:1px;">prov</span>':'';
     const badge=`${liveDot}<span class="mono" style="font-size:9px;color:var(--color-text-faint);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:1px 4px;margin-left:2px;vertical-align:1px;">G${s.group}</span>${noFeedTag}${provTag}`;
     div.innerHTML=`<span class="station-swatch" style="background:${s.color}"></span><span class="station-info"><div class="station-name">${s.name}${badge}</div><div class="station-meta">${s.park} · ${s.elevation} m</div></span><span class="station-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span>`;
+    div.tabIndex=0; div.setAttribute('role','button'); div.setAttribute('aria-pressed',active?'true':'false');
     div.addEventListener('click',()=>toggleStation(s.stationId));
+    div.dataset.sid=s.stationId;
+    div.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleStation(s.stationId);const n=list.querySelector('[data-sid="'+CSS.escape(s.stationId)+'"]');if(n)n.focus();}});
     list.appendChild(div);
   });
   if(typeof updateMobileBadge==='function') updateMobileBadge();
@@ -1775,17 +1798,23 @@ function renderWindRose(ids){
     const gap=14, sw=12, tp=5;
     const widths=built.bins.map(b=>{const w=ctx.measureText(b.label).width; return sw+tp+w;});
     totalW=widths.reduce((a,b)=>a+b,0)+gap*(built.bins.length-1);
-    let x=(W-totalW)/2;
-    for(let bi=0;bi<built.bins.length;bi++){
-      const bin=built.bins[bi];
-      ctx.fillStyle=bin.color;
-      ctx.fillRect(x, legendY-6, sw, 12);
-      ctx.strokeStyle=bin.border; ctx.lineWidth=0.6;
-      ctx.strokeRect(x, legendY-6, sw, 12);
-      ctx.fillStyle=c.text;
-      ctx.fillText(bin.label, x+sw+tp, legendY);
-      x+=widths[bi]+gap;
-    }
+    const rows=[[]]; let rowW=0;
+    widths.forEach((w,bi)=>{const add=(rows[rows.length-1].length?gap:0)+w; if(rows[rows.length-1].length && rowW+add>W-8){rows.push([bi]); rowW=w;} else {rows[rows.length-1].push(bi); rowW+=add;}});
+    const rowH=16, top=legendY-((rows.length-1)*rowH)/2;
+    rows.forEach((row,ri)=>{
+      const rw=row.reduce((a,bi)=>a+widths[bi],0)+gap*(row.length-1);
+      let x=Math.max(4,(W-rw)/2); const y=top+ri*rowH;
+      row.forEach(bi=>{
+        const bin=built.bins[bi];
+        ctx.fillStyle=bin.color;
+        ctx.fillRect(x, y-6, sw, 12);
+        ctx.strokeStyle=bin.border; ctx.lineWidth=0.6;
+        ctx.strokeRect(x, y-6, sw, 12);
+        ctx.fillStyle=c.text;
+        ctx.fillText(bin.label, x+sw+tp, y);
+        x+=widths[bi]+gap;
+      });
+    });
   }
 
   draw();
@@ -2714,8 +2743,17 @@ function renderSummaryMarkdown(md){
       const feat = data && data.features && data.features[0];
       const p = feat && feat.properties;
       const q = p && (p.DISCHARGE ?? p.discharge);
-      if (q == null || !Number.isFinite(q)) throw new Error('no discharge value');
-      valEl.textContent = q.toFixed(1);
+      const lvl = p && (p.LEVEL ?? p.level);
+      if (q != null && Number.isFinite(q)) {
+        valEl.textContent = q.toFixed(1);
+        if (labelEl) labelEl.textContent = 'Bow Banff River \u00b7 m\u00b3/s';
+      } else if (lvl != null && Number.isFinite(lvl)) {
+        /* Winter: discharge is withheld while the river is ice-affected, so show water level. */
+        valEl.textContent = lvl.toFixed(2) + ' m';
+        if (labelEl) labelEl.textContent = 'Bow Banff River \u00b7 level';
+      } else {
+        throw new Error('no discharge or level value');
+      }
       el.classList.remove('error');
       const age = ageMinutes(p.DATETIME);
       /* Consider values older than 3 h stale (site typically updates every 5–15 min). */
@@ -2724,7 +2762,7 @@ function renderSummaryMarkdown(md){
         el.title = 'Bow River at Banff (05BB001) · last reading ' + age + ' min ago\nEnvironment and Climate Change Canada';
       } else {
         el.classList.remove('stale');
-        el.title = 'Bow River at Banff (05BB001) discharge \u00b7 updated '
+        el.title = 'Bow River at Banff (05BB001) ' + (q != null && Number.isFinite(q) ? 'discharge' : 'water level (discharge not published while ice-affected)') + ' \u00b7 updated '
                  + (age != null ? age + ' min ago' : 'recently')
                  + '\nEnvironment and Climate Change Canada \u00b7 click for full station page';
       }
