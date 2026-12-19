@@ -53,3 +53,13 @@ test("a server failure leaves the day to retry next run", async () => {
   assert.equal(r.state.days, 0);
   assert.equal(r.state.emptyStreak, 0);
 });
+
+test("a run skips while another run holds the lease", async () => {
+  const blobs = memStore();
+  await blobs.setJSON("state.json", { nextDayMs: Date.UTC(2026, 11, 18), emptyStreak: 0, done: false, days: 0, messages: 0,
+    leaseUntil: new Date(Date.now() + 20000).toISOString() });
+  let called = 0;
+  const r = await runBackfill({ env, fetchImpl: async () => { called++; return { host: null, messages: [] }; }, merge: async () => ({}), blobs });
+  assert.equal(called, 0);
+  assert.equal(r.skipped, "another run is working");
+});

@@ -56,7 +56,13 @@ export async function backfillDay(dayMs, { env = process.env, fetchImpl = fetchL
 }
 
 /* One scheduled run: works back from the oldest day done, as many days as the budget allows. */
-export async function runBackfill({ budgetMs = 20000, now = Date.now(), env = process.env, blobs, ...opts } = {}) {
+/* The scheduler gives up on a scheduled function after ~15 s and calls it again, so a run starts a new day only
+   in its first START_DAYS_WITHIN_MS (a day takes ~7 s), and a lease in state.json keeps a retried call from
+   working alongside a run that is still going. */
+const START_DAYS_WITHIN_MS = 3000;
+const LEASE_MS = 25000;
+
+export async function runBackfill({ budgetMs = START_DAYS_WITHIN_MS + 8000, now = Date.now(), env = process.env, blobs, ...opts } = {}) {
   if (!env.LRGS_USER || !env.LRGS_PASSWORD) return { configured: false };
   const t0 = Date.now();
   const s = blobs || store();
@@ -65,6 +71,11 @@ export async function runBackfill({ budgetMs = 20000, now = Date.now(), env = pr
     // The hourly sync already holds the last day or two; start the walk from yesterday.
     nextDayMs: dayStart(now) - DAY_MS, emptyStreak: 0, done: false, oldestDay: null, days: 0, messages: 0
   };
+  if (state.leaseUntil && Date.parse(state.leaseUntil) > Date.now()) return { state, log: [], skipped: "another run is working" };
+  if (!state.done) {
+    state.leaseUntil = new Date(Date.now() + LEASE_MS).toISOString();
+    await s.setJSON("state.json", state);
+  }
   const log = [];
   while (!state.done && Date.now() - t0 < budgetMs - 8000) {
     if (state.nextDayMs < OLDEST_DAY_MS) { state.done = true; state.stopReason = "reached 2015-10-01"; break; }
@@ -84,6 +95,10 @@ export async function runBackfill({ budgetMs = 20000, now = Date.now(), env = pr
     }
     state.nextDayMs -= DAY_MS;
     state.updatedAt = new Date().toISOString();
+    await s.setJSON("state.json", state);
+  }
+  if (state.leaseUntil) {
+    delete state.leaseUntil;
     await s.setJSON("state.json", state);
   }
   return { state, log };
