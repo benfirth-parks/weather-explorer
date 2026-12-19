@@ -65,7 +65,7 @@ export function renderTable(host, rows, keys, resolution = 1) {
   body.appendChild(frag);
   wrap.appendChild(table);
   const note = document.createElement("div");
-  note.className = "lt-sub lt-table-note";
+  note.className = "lt-table-note";
   note.textContent = daily
     ? `${rows.length} days (daily means; HN and H2O are daily sums), newest first. Zoom to a year or less for hourly rows.`
     : `${rows.length} hours, newest first. Rows in grey italics have no valid HS (HS error).`;

@@ -1,6 +1,6 @@
 /* Long-term tool charts. Chart.js 4 with the site's date adapter (site-time.js puts ticks on the
    site clock). Every y scale sits on the right, as on the main page. */
-import { SERIES, AXIS_GOLD, STATION_COLOURS, STATION_NAMES, WIND_ROSE_AVG, WIND_ROSE_MAX, WIND_REFERENCE } from "./lt-colours.js";
+import { SERIES, AXIS_GOLD, STATION_COLOURS, STATION_NAMES, WIND_REFERENCE } from "./lt-colours.js";
 import { WIND_REFERENCES, resolutionFor, smoothRows, seasonStartMs, HOUR_MS } from "./lt-qc.js";
 import { renderTable } from "./lt-table.js";
 
@@ -8,7 +8,8 @@ let charts = [];
 const FONT = { family: "'Work Sans', sans-serif", size: 11 };
 const fmtTime = (ms) => window.siteTime.format(ms, { dateStyle: "medium", timeStyle: "short", hour12: false }) + " MT";
 
-function reset() { charts.forEach((c) => c.destroy()); charts = []; }
+let cleanups = [];
+function reset() { charts.forEach((c) => c.destroy()); charts = []; cleanups.forEach((f) => f()); cleanups = []; }
 function themeColours() {
   const cs = getComputedStyle(document.documentElement);
   return { text: cs.getPropertyValue("--color-text-muted").trim() || "#5c6a70", grid: cs.getPropertyValue("--color-divider").trim() || "#d5d8da" };
@@ -22,34 +23,46 @@ const line = (label, color, data, yAxisID, extra = {}) => ({
   pointRadius: 0, pointHoverRadius: 3, tension: 0, spanGaps: false, ...extra
 });
 const pts = (rows, key) => rows.map((r) => ({ x: r.t, y: r[key] }));
+/* Wind speed points carrying direction arrows (assets/wind-arrows.js, as on the main page): about
+   48 arrows across the graph, on every Nth point. */
+function windPts(rows, speedKey, dirKey) {
+  const every = Math.max(1, Math.ceil(rows.length / 48));
+  return rows.map((r, i) => {
+    const d = r[dirKey];
+    return { x: r.t, y: r[speedKey], dir: d != null && d >= 0 && d <= 360 ? d : null, arrow: i % every === 0 };
+  });
+}
 const S = (key, rows, axis, extra) => line(SERIES[key].label, SERIES[key].color, pts(rows, key), axis, extra);
 
-/* Builds the tab's panels. spec: [{ kind: "chart"|"rose-pair"|"table", title, sub, height }] */
+/* Builds the tab's panels in the main page's markup (.panel, .panel-header, .chart-box, .legend-row).
+   parts: [{ kind: "chart"|"rose-pair"|"table", title, sub, short, titles }]; the first part takes the
+   tab's title and subtitle. */
 function layout(host, title, sub, parts) {
   host.innerHTML = "";
   const out = [];
   parts.forEach((p, i) => {
     const panel = document.createElement("div");
-    panel.className = "lt-panel" + (i ? " lt-panel-next" : "");
-    if (i === 0) {
-      const h = document.createElement("h2"); h.textContent = title;
-      const s = document.createElement("div"); s.className = "lt-sub"; s.textContent = sub;
-      panel.append(h, s);
-    } else if (p.title) {
-      const h = document.createElement("h3"); h.className = "lt-h3"; h.textContent = p.title; panel.appendChild(h);
+    panel.className = "panel";
+    const t = i === 0 ? title : p.title, st = i === 0 ? sub : p.sub;
+    if (t) {
+      const head = document.createElement("div"); head.className = "panel-header";
+      const wrap = document.createElement("div");
+      const h = document.createElement("div"); h.className = "panel-title"; h.textContent = t; wrap.appendChild(h);
+      if (st) { const s2 = document.createElement("div"); s2.className = "panel-title-sub"; s2.textContent = st; wrap.appendChild(s2); }
+      head.appendChild(wrap); panel.appendChild(head);
     }
     const slot = {};
     if (p.kind === "chart") {
-      const box = document.createElement("div"); box.className = "lt-chart"; if (p.height) box.style.height = p.height;
+      const box = document.createElement("div"); box.className = "chart-box" + (p.short ? " lt-short" : "");
       slot.canvas = document.createElement("canvas"); box.appendChild(slot.canvas);
-      slot.legend = document.createElement("div"); slot.legend.className = "lt-legend";
+      slot.legend = document.createElement("div"); slot.legend.className = "legend-row";
       panel.append(box, slot.legend);
     } else if (p.kind === "rose-pair") {
       const grid = document.createElement("div"); grid.className = "lt-rose-grid";
       slot.canvases = [0, 1].map((k) => {
-        const cell = document.createElement("div"); cell.className = "lt-rose";
-        const h = document.createElement("div"); h.className = "lt-rose-title"; h.textContent = p.titles[k];
-        const box = document.createElement("div"); box.className = "lt-rose-box";
+        const cell = document.createElement("div");
+        const h = document.createElement("div"); h.className = "panel-title-sub"; h.style.textAlign = "center"; h.textContent = p.titles[k];
+        const box = document.createElement("div"); box.className = "chart-box";
         const cv = document.createElement("canvas"); box.appendChild(cv); cell.append(h, box); grid.appendChild(cell);
         return cv;
       });
@@ -77,6 +90,7 @@ function enableSelect(chart, box, ctx) {
   if (!ctx?.onSelect) return;
   const sel = document.createElement("div");
   sel.className = "lt-select-box"; sel.hidden = true; box.appendChild(sel);
+  chart.canvas.classList.add("lt-zoomable");
   let x0 = null;
   const xAt = (e) => e.clientX - box.getBoundingClientRect().left;
   const area = () => chart.chartArea;
@@ -133,6 +147,7 @@ function timeChart(slot, rows, datasets, scales, legendKey, defaultHidden, ctx, 
   const chart = new Chart(slot.canvas, {
     type: "line",
     data: { datasets },
+    plugins: window.WindArrows ? [window.WindArrows.plugin] : [],
     options: {
       responsive: true, maintainAspectRatio: false, animation: false, normalized: true,
       interaction: { mode: "index", intersect: false },
@@ -184,8 +199,8 @@ function seasonDatasets(rows, pair, n) {
     S("hn24Filtered", rows, "ySnow", { borderDash: [5, 3] }),
     S("tempHigh", rows, "yOther"),
     S("tempLow", rows, "yOther"),
-    S("wspd", rows, "yOther"),
-    S("mxSpd", rows, "yOther"),
+    line(SERIES.wspd.label, SERIES.wspd.color, windPts(rows, "wspd", "dir"), "yOther"),
+    line(SERIES.mxSpd.label, SERIES.mxSpd.color, windPts(rows, "mxSpd", "mxDir"), "yOther"),
     S("h2o1", rows, "yOther"),
     h2o24Set(rows),
     errorSet(rows)
@@ -209,7 +224,7 @@ const MAIN_COLUMNS = [
 export function renderSeasonDataTable(host, data, pair, ctx = {}) {
   reset();
   const { rows, res } = graphRows(data), n = pairNames(pair, data.rows);
-  const [g, t] = layout(host, `${ctx.title || "Time Graph and Data Table"} · ${data.name}`, seasonSub(n, res), [{ kind: "chart", height: "40vh" }, { kind: "table" }]);
+  const [g, t] = layout(host, `${ctx.title || "Time Graph and Data Table"} · ${data.name}`, seasonSub(n, res), [{ kind: "chart", short: true }, { kind: "table" }]);
   timeChart(g, rows, seasonDatasets(rows, pair, n), SNOW_SCALES, "lt-season-timegraph", [SERIES.hn24Filtered.label], ctx, bounds(data));
   renderTable(t.host, data.rows, MAIN_COLUMNS.filter((k) => k !== "hs2" || n.hasHs2), data.resolution);
 }
@@ -220,7 +235,7 @@ export function renderPrecipFocus(host, data, pair, ctx = {}) {
   const { rows, res } = graphRows(data), n = pairNames(pair, data.rows);
   const [g, t] = layout(host, `Precipitation Focus · ${data.name}`,
     `HS, 1 h and 24 h change, filtered new snow, H2O 1 h and 24 h · ${resText(res)} · HS from ${n.hsName}. ${HINT}`,
-    [{ kind: "chart", height: "46vh" }, { kind: "table" }]);
+    [{ kind: "chart", short: true }, { kind: "table" }]);
   const datasets = [
     ...hsSets(rows, pair, n),
     S("dHs24", rows, "ySnow"),
@@ -237,49 +252,24 @@ export function renderPrecipFocus(host, data, pair, ctx = {}) {
 }
 
 /* ---- Wind Rose ----
-   Power BI uses an aster plot: 16 sectors of 22.5°, each sector's length the sum of the hourly
-   speeds whose direction rounds to it (MROUND(dir, 22.5), 360 -> 0). */
-export const COMPASS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
-export function roseSums(rows, speedKey, dirKey) {
-  const sums = new Array(16).fill(0);
-  for (const r of rows) {
-    const s = r[speedKey], d = r[dirKey];
-    if (s == null || d == null) continue;
-    sums[Math.round((((d % 360) + 360) % 360) / 22.5) % 16] += s;
-  }
-  return sums.map((v) => Math.round(v));
-}
-function rose(canvas, sums, color, label) {
-  const c = themeColours();
-  const chart = new Chart(canvas, {
-    type: "polarArea",
-    data: { labels: COMPASS, datasets: [{ label, data: sums, backgroundColor: color + "cc", borderColor: color, borderWidth: 1 }] },
-    options: {
-      responsive: true, maintainAspectRatio: false, animation: false,
-      startAngle: -11.25, // sector N centred on north
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (i) => `${i.label}: ${i.raw} km/h (sum)` } } },
-      scales: { r: {
-        ticks: { color: c.text, font: FONT, backdropColor: "transparent" }, grid: { color: c.grid }, angleLines: { display: true, color: c.grid },
-        pointLabels: { display: true, centerPointLabels: true, color: c.text, font: { ...FONT, weight: 600 } }
-      } }
-    }
-  });
-  charts.push(chart);
-}
+   The main page's wind rose (assets/wind-rose.js, Ben 19 Dec 2026): spokes for the direction the wind
+   comes from, stacked by CAA OGRS speed class. One rose for the average wind, one for the maximum
+   (gust) with its own direction, as the Power BI page had two. */
 export function renderWindRose(host, data, pair, ctx = {}) {
   reset();
   const hourly = data.rows;
   const { rows, res } = graphRows(data);
   const [r, g, t] = layout(host, `Wind Rose · ${data.name}`,
-    `Sum of ${data.resolution === 1 ? "hourly" : "daily"} speeds by direction (16 points) · average and maximum wind (${resText(res)}) · 25, 40 and 60 km/h reference lines. ${HINT}`,
-    [{ kind: "rose-pair", titles: ["Sum of average speed by direction", "Sum of max speed by direction"] },
-     { kind: "chart", height: "40vh", title: "Wind speed and direction" }, { kind: "table" }]);
-  rose(r.canvases[0], roseSums(hourly, "wspd", "dir"), WIND_ROSE_AVG, "Average speed");
-  rose(r.canvases[1], roseSums(hourly, "mxSpd", "mxDir"), WIND_ROSE_MAX, "Max speed");
+    `${data.resolution === 1 ? "Hours" : "Days"} of wind from each direction, stacked by CAA OGRS wind speed class (km/h) · graph ${resText(res)}. ${HINT}`,
+    [{ kind: "rose-pair", titles: ["Average wind", "Maximum wind (gust)"] },
+     { kind: "chart", short: true, title: "Wind speed and direction", sub: "Average and maximum wind with 25, 40 and 60 km/h reference lines; arrows point the way the wind blows toward" }, { kind: "table" }]);
+  const c = themeColours();
+  cleanups.push(window.WindRose.render(r.canvases[0], window.WindRose.count(hourly, "dir", "wspd"), c));
+  cleanups.push(window.WindRose.render(r.canvases[1], window.WindRose.count(hourly, "mxDir", "mxSpd"), c));
   const refs = WIND_REFERENCES.map((v) => line(`${v} km/h reference`, WIND_REFERENCE, rows.map((x) => ({ x: x.t, y: v })), "ySpeed", { borderWidth: 1, borderDash: [6, 4], noTooltip: true }));
   const datasets = [
-    line(SERIES.wspd.label, SERIES.wspd.color, pts(rows, "wspd"), "ySpeed", { borderWidth: 2 }),
-    line(SERIES.mxSpd.label, SERIES.mxSpd.color, pts(rows, "mxSpd"), "ySpeed", { borderWidth: 2 }),
+    line(SERIES.wspd.label, SERIES.wspd.color, windPts(rows, "wspd", "dir"), "ySpeed", { borderWidth: 2 }),
+    line(SERIES.mxSpd.label, SERIES.mxSpd.color, windPts(rows, "mxSpd", "mxDir"), "ySpeed", { borderWidth: 2 }),
     ...refs,
     line("Avg direction (°)", SERIES.wspd.color, pts(rows, "dir"), "yDir", { showLine: false, pointRadius: 1.6 }),
     line("Max direction (°)", SERIES.mxSpd.color, pts(rows, "mxDir"), "yDir", { showLine: false, pointRadius: 1.6 })
