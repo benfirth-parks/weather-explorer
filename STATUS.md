@@ -15,6 +15,11 @@ the two of them "the sites that collect weather actuals", and changes often appl
 - Refresh layers: Netlify schedule, GitHub Actions half-hourly fallback (`.github/workflows/`), cron-job.org, inline repair
 - Cached AI summary: 30 min cache, 110-word ceiling
 
+## Long-term tool (`/long-term/`)
+Web rebuild of the "FTS Data Visitor Safety v3" Power BI report (Ben, 19 Dec 2026), same archive data
+(NOAA LRGS first). Page and shared rules in `long-term/assets/`, data from `/api/longterm`
+(`netlify/functions/longterm.mjs`). Phase 1: Season TimeGraph; the other eight tabs follow.
+
 ## Open items
 - Show the hourly-data table on expanded station graphs by default, with no click needed (here and on the K Country and Jasper pages).
 - NOAA MADIS is under evaluation. Stay on FTS until a side-by-side validation is done.
