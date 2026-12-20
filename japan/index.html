@@ -1233,7 +1233,7 @@ function kpiBodyHTML(sum,inPair){
   const id=sum.station.stationId;
   const st=sum.station;
   const stats=[];
-  if(usesHW24(id)){
+  if(usesHW24(id) && !(st.temp===false && !st.snow)){ // gauge-only stations already lead with HW24
     stats.push(`<span class="kpi-stat"><span class="kpi-stat-label">HW24${dkTag(sum.station.model?'interp':'raw',true)}</span><span class="kpi-stat-value">${sum.hw!==null?sum.hw.toFixed(1)+' mm':'—'}</span></span>`);
   } else if(!HIDE_SNOW_IDS.has(id)){
     stats.push(`<span class="kpi-stat"><span class="kpi-stat-label">New snow 24h<span class="dk-tag dk-interp dk-mini" title="Interpreted: worked out by the site's rules or a model from the raw readings, not measured directly.">I</span></span><span class="kpi-stat-value">${sum.snow!==null?sum.snow.toFixed(1)+' cm':'—'}</span></span>`);
