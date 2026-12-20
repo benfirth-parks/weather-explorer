@@ -378,11 +378,14 @@ export async function fetchLrgsMessages({ addresses, sinceHours, sinceMs, untilM
       c.send("g", Buffer.concat([Buffer.alloc(50, 0x20), Buffer.from(crit, "latin1")]));
       checkError((await c.recv()).body);
       const out = [];
+      let complete = false;
       while (Date.now() < stopAt) {
         c.send("n");
         const { body } = await c.recv();
         try { checkError(body); } catch (e) {
-          if (e instanceof LrgsError && (e.code === ERR_DUNTIL || e.code === ERR_DMSGTIMEOUT)) break;
+          if (e instanceof LrgsError && e.code === ERR_DUNTIL) { complete = true; break; }
+          // In a fixed window the server may still be reading its older storage: keep asking until the deadline.
+          if (e instanceof LrgsError && e.code === ERR_DMSGTIMEOUT) { if (Number.isFinite(sinceMs)) continue; complete = true; break; }
           throw e;
         }
         let off = 0;
@@ -398,7 +401,7 @@ export async function fetchLrgsMessages({ addresses, sinceHours, sinceMs, untilM
         empties.push(host);
         continue;
       }
-      return { host, messages: out, empties };
+      return { host, messages: out, empties, complete };
     } catch (e) {
       lastErr = e;
       if (c) c.close();

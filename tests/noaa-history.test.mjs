@@ -66,10 +66,41 @@ test("a server that fails counts as tried; the day is passed over only after eve
 
 test("a run skips while another run holds the lease", async () => {
   const blobs = memStore();
-  await blobs.setJSON("state.json", { nextDayMs: Date.UTC(2026, 11, 18), emptyStreak: 0, done: false, days: 0, messages: 0,
+  await blobs.setJSON("state.json", { v: 3, nextDayMs: Date.UTC(2026, 11, 18), emptyStreak: 0, done: false, days: 0, messages: 0,
     leaseUntil: new Date(Date.now() + 20000).toISOString() });
   let called = 0;
   const r = await runBackfill({ env, fetchImpl: async () => { called++; return { host: null, messages: [] }; }, merge: async () => ({}), blobs });
   assert.equal(called, 0);
   assert.equal(r.skipped, "another run is working");
+});
+
+test("a part day carries on from the newest message on the same server, then moves on", async () => {
+  const blobs = memStore();
+  const msg = FIX["fts-boslo"];
+  const dayMs = Date.UTC(2026, 11, 18);
+  const calls = [];
+  const fetchImpl = async ({ sinceMs, servers }) => {
+    calls.push([sinceMs, servers[0]]);
+    if (calls.length === 1) return { host: servers[0], messages: [Buffer.from(msg, "latin1")], complete: false };
+    return { host: servers[0], messages: [], complete: true };
+  };
+  const now = Date.UTC(2026, 11, 19, 22);
+  let r = await runBackfill({ now, env, fetchImpl, merge: async () => ({}), blobs, servers: SERVERS });
+  assert.equal(r.state.resume.host, "a");
+  assert.equal(r.state.nextDayMs, dayMs);
+  r = await runBackfill({ now, env, fetchImpl, merge: async () => ({}), blobs, servers: SERVERS });
+  assert.ok(calls[1][0] >= dayMs, "second call starts inside the same day");
+  assert.equal(calls[1][1], "a");
+  assert.equal(r.state.dayCounts["2026-12-18"], 1);
+  assert.equal(r.state.nextDayMs, dayMs - DAY);
+  assert.equal(blobs.m.get("raw/2026-12-18.json").messages.length, 1);
+});
+
+test("an older state re-reads from 12 Dec", async () => {
+  const blobs = memStore();
+  await blobs.setJSON("state.json", { nextDayMs: Date.UTC(2026, 11, 6), emptyStreak: 0, done: false, days: 12, messages: 5228, oldestDay: "2026-12-07" });
+  const asked = [];
+  await runBackfill({ env, fetchImpl: async ({ sinceMs }) => { asked.push(sinceMs); return { host: "a", messages: [], complete: true }; }, merge: async () => ({}), blobs, servers: SERVERS });
+  assert.equal(asked[0], Date.UTC(2026, 11, 12));
+  assert.equal(blobs.m.get("state.json").v, 3);
 });
