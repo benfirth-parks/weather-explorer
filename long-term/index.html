@@ -37,7 +37,8 @@
   </div>
 </header>
 <aside class="sidebar">
-  <div class="sidebar-section"><h2>Report page</h2><div class="lt-tab-list" id="ltTabs" role="tablist" aria-label="Report pages"></div></div>
+  <div class="sidebar-section"><h2>Report page</h2><div class="lt-tab-list" id="ltTabs" role="tablist" aria-label="Report pages"></div>
+    <select id="ltTabSelect" class="small-select lt-tab-select" aria-label="Report page"></select></div>
   <div class="sidebar-section"><h2>Station</h2><div class="station-list" id="ltPairList" role="radiogroup" aria-label="Station pair"></div></div>
   <div class="sidebar-section" id="ltRangeSection"><h2>Time range</h2>
     <div class="range-chip-row" id="ltQuick"></div>
@@ -51,7 +52,7 @@
     </div>
     <div class="lt-zoom-info" id="ltZoomInfo"></div>
   </div>
-  <div class="sidebar-section about-section"><h2>About</h2><p class="about-text">A web version of the FTS Data Visitor Safety v3 Power BI report, with the same pages, station pairs and colours. Data come from the same archive as the live page: the stations' GOES satellite feed (NOAA LRGS), then FTS360, back to the 2015-16 season. Wide ranges are smoothed (3 h, 6 h, daily or weekly means); drag across a graph to zoom into a time segment, and double-click or press Back to step out.</p></div>
+  <div class="sidebar-section about-section"><h2>About</h2><p class="about-text">A web version of the FTS Data Visitor Safety v3 Power BI report, with the same pages, station pairs and colours. Data come from the same archive as the live page: the stations' GOES satellite feed (NOAA LRGS), then FTS360, back to the 2015-16 season. Wide ranges are smoothed (3 h, 6 h, daily or weekly means); drag across a graph to zoom into a time segment, and double-click or press Back to step out. "Panels" splits the time graphs by measure; "Power BI view" shows the report's combined graph. New snow counts rises of 2 cm or more in the 3-hour median depth, so sensor wobble is not counted as snowfall.</p></div>
 </aside>
 <main class="main">
   <div class="charts-pane lt-pane" id="ltMain"></div>

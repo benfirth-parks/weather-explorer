@@ -22,6 +22,11 @@ Web rebuild of the "FTS Data Visitor Safety v3" Power BI report (Ben, 19 Dec 202
 summaries in Blobs store `rockies-longterm-v1`, built by the hourly `longterm-build` function at :40).
 All nine Power BI tabs. Graphs smooth by range width; drag across a graph to zoom into a segment.
 Linked from the main page's header ("Long-term").
+Audit changes (20 Dec 2026): temp high/low fall back to the hourly mean (NOAA sends no min/max for these
+stations); new snow needs a 2 cm rise in the 3 h median HS; HS jumps after a gap may grow 2.5 cm per hour of
+gap; H2O 1 h capped at 30 mm; daily summaries rebuilt under `daily-v2/`. Time graphs default to stacked
+panels with a "Power BI view" switch; season stacks show the past-season range and median; summary cards,
+data availability strip, CSV and PNG export. Plain tab names, with the Power BI page names under them.
 
 ## NOAA history backfill
 `noaa-backfill` (at :00, :30, :50) walks back one UTC day at a time asking every LRGS server for older messages,
