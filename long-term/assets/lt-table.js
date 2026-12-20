@@ -25,7 +25,23 @@ export const COLUMNS = {
 
 const fmt = (v) => (v == null ? "" : Number.isInteger(v) ? String(v) : v.toFixed(1));
 
-export function renderTable(host, rows, keys, resolution = 1) {
+const PAGE_ROWS = 500;
+
+/* CSV of the rows (oldest first), times on the site clock. */
+export function toCsv(rows, keys, resolution = 1) {
+  const daily = resolution >= 24;
+  const head = [daily ? "day_mt" : "time_mt", ...keys.map((k) => `${COLUMNS[k].label} (${COLUMNS[k].unit})`)];
+  const q = (v) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const lines = [head.map(q).join(",")];
+  for (const r of rows) {
+    const t = new Date(r.t + window.siteTime.OFFSET_MIN * 60000).toISOString().replace("T", " ").slice(0, daily ? 10 : 16);
+    lines.push([t, ...keys.map((k) => (r[k] == null ? "" : String(r[k])))].join(","));
+  }
+  return lines.join("\n") + "\n";
+}
+
+/* Shows the newest PAGE_ROWS rows; "Show all" adds the rest (a year of hours is ~8,800 rows). */
+export function renderTable(host, rows, keys, resolution = 1, limit = PAGE_ROWS) {
   const daily = resolution >= 24;
   host.innerHTML = "";
   const wrap = document.createElement("div");
@@ -45,7 +61,8 @@ export function renderTable(host, rows, keys, resolution = 1) {
   });
   const body = table.createTBody();
   const frag = document.createDocumentFragment();
-  for (let i = rows.length - 1; i >= 0; i--) {
+  const stop = Math.max(0, rows.length - limit);
+  for (let i = rows.length - 1; i >= stop; i--) {
     const r = rows[i];
     const tr = document.createElement("tr");
     const td0 = document.createElement("td");
@@ -70,4 +87,11 @@ export function renderTable(host, rows, keys, resolution = 1) {
     ? `${rows.length} days (daily means; HN and H2O are daily sums), newest first. Zoom to a year or less for hourly rows.`
     : `${rows.length} hours, newest first. Rows in grey italics have no valid HS (HS error).`;
   host.append(note, wrap);
+  if (stop > 0) {
+    const more = document.createElement("button");
+    more.type = "button"; more.className = "btn btn-ghost lt-more";
+    more.textContent = `Show all ${rows.length.toLocaleString("en-CA")} rows (newest ${limit} shown)`;
+    more.addEventListener("click", () => renderTable(host, rows, keys, resolution, Infinity));
+    host.appendChild(more);
+  }
 }

@@ -18,14 +18,53 @@ test("HS outside -4..300 is dropped and flagged", () => {
 test("a one-hour jump over 15 cm is a spike; the next normal hour is kept", () => {
   const rows = buildPairRows(series([80, 80, 120, 81]), [], T0, T0 + 4 * HOUR_MS);
   assert.deepEqual(rows.map((r) => r.hs), [80, 80, null, 81]);
-  assert.deepEqual(rows.map((r) => r.hnFiltered), [null, 0, 0, 1]);
+  assert.deepEqual(rows.map((r) => r.hnFiltered), [null, 0, 0, 0]); // a 1 cm rise is under the 2 cm noise floor
 });
 
-test("HN filtered counts gains only, and HN24 sums the last 24 h", () => {
+test("HN filtered counts rises of the 3 h median of 2 cm or more, and HN24 sums the last 24 h", () => {
   const vals = [10, 12, 11, 15, 15];
   const rows = buildPairRows(series(vals), [], T0, T0 + 5 * HOUR_MS);
-  assert.deepEqual(rows.map((r) => r.hnFiltered), [null, 2, 0, 4, 0]);
-  assert.equal(rows[4].hn24Filtered, 6);
+  // medians 10, 11, 11, 12, 15: the 1 cm rise is noise; 10 -> 12 counts 2, 12 -> 15 counts 3
+  assert.deepEqual(rows.map((r) => r.hnFiltered), [null, 0, 0, 2, 3]);
+  assert.equal(rows[4].hn24Filtered, 5);
+});
+
+test("sensor wobble of 1 cm adds no new snow; slow steady snowfall still counts", () => {
+  const wobble = Array.from({ length: 24 }, (_, h) => 100 + (h % 2));
+  const w = buildPairRows(series(wobble), [], T0, T0 + 24 * HOUR_MS);
+  assert.equal(w[23].hn24Filtered, 0);
+  const steady = Array.from({ length: 13 }, (_, h) => 100 + h); // 1 cm/h for 12 h
+  const s = buildPairRows(series(steady), [], T0, T0 + 13 * HOUR_MS);
+  assert.ok(s[12].hn24Filtered >= 10 && s[12].hn24Filtered <= 12, `got ${s[12].hn24Filtered}`);
+});
+
+test("a sensor stuck on an error value after a gap is not accepted (Bow Summit 220.9)", () => {
+  const vals = [60, 60, ...Array(20).fill(220.9), 59, 59];
+  const rows = buildPairRows(series(vals), [], T0, T0 + vals.length * HOUR_MS);
+  assert.ok(rows.slice(2, 22).every((r) => r.hs == null));
+  assert.equal(rows[22].hs, 59);
+  assert.equal(rows[23].hs, 59);
+});
+
+test("after a long gap a genuine change is accepted", () => {
+  const vals = [60, ...Array(48).fill(null), 150];
+  const rows = buildPairRows(series(vals), [], T0, T0 + vals.length * HOUR_MS);
+  assert.equal(rows.at(-1).hs, 150);
+});
+
+test("temp high/low fall back to the hourly mean when the station sends no min/max", () => {
+  const p = [rec(0, { airTempAvg: -5 }), rec(1, { airTempAvg: -6, airTempMin: -7, airTempMax: -5.5 })];
+  const rows = buildPairRows(p, [], T0, T0 + 2 * HOUR_MS);
+  assert.equal(rows[0].tempHigh, -5); assert.equal(rows[0].tempLow, -5); assert.equal(rows[0].tHlFromAvg, true);
+  assert.equal(rows[1].tempHigh, -5.5); assert.equal(rows[1].tempLow, -7); assert.equal(rows[1].tHlFromAvg, undefined);
+});
+
+test("rain over 30 mm in an hour is a gauge fault; no-gauge stations get no 07:00 zero", () => {
+  const totals = [100, 101, 140, 141];
+  const rows = buildPairRows(series(totals, "precipTotal"), [], T0, T0 + 4 * HOUR_MS);
+  assert.deepEqual(rows.map((r) => r.h2o1), [null, 1, null, 1]);
+  const dry = buildPairRows(series(Array(31).fill(50), "snowHeight"), [], T0, T0 + 31 * HOUR_MS);
+  assert.ok(dry.every((r) => r.h2o24 == null));
 });
 
 test("no gain is counted across a gap of more than 6 h", () => {

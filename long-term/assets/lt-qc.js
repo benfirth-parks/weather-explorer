@@ -5,21 +5,29 @@
    airTempAvg, snowHeight, precipTotal ...). Output: one row per hour, oldest first, with the Power BI
    column names in camelCase. Times are UTC ISO strings; "local" means the site clock, UTC-6.
 
-   Rules (Power Query steps of "Data This Season" / "Data Historic", and their DAX columns):
+   Rules (Power Query steps of "Data This Season" / "Data Historic", and their DAX columns), with the
+   changes from the 20 Dec 2026 audit marked *:
    - HS outside -4..300 cm is not snow depth: null.                         ("Replaced HS")
    - dHs1 = HS minus the last accepted HS (within 6 h); outside +-15 cm it
-     is a spike, so that hour's HS is null. Power BI compares with the raw
-     previous row, which also drops the hour after a spike; comparing with
-     the last accepted value keeps it.                                      ("filter ΔHS_1hr")
+     is a spike, so that hour's HS is null.                                 ("filter ΔHS_1hr")
+   * After a gap the allowed jump grows by 2.5 cm per hour since the last
+     accepted HS (Power BI accepted anything after 6 h). Sensors stuck on an
+     error value (Bow Summit sends 220.9 for hours) were let through.
    - errorHs = 350 where HS is null (drawn as a marker strip on the graph). ("add HS error column")
    - HS gaps are then filled with the last good value (hsFilled).           ("hs error filled with previous")
-   - hnFiltered = HS gain over the last accepted value, never below 0;
-     filled hours add 0, and no gain is counted across a gap over 6 h.      ("HNfiltered")
+   * hnFiltered = new snow in the hour: the 3 h median of HS must rise at
+     least 2 cm above the level last counted from (which follows HS down as
+     it settles). Power BI counted every 1 cm sensor wobble, about 3x the
+     real new snow. Filled hours add 0; nothing is counted across a gap over 6 h.
    - hn24Filtered = sum of hnFiltered over the 24 h ending at that hour.     (measure HN24filtered)
    - dHs24 = HS minus HS 24 h earlier, when both are present.               (ΔHS_24hr)
-   - h2o1 = gauge increment for the hour; below 0 or above 100 mm: null.    ("Replaced H2O_1hr")
-   - h2o24 = 24 h gauge total, shown at 06:00 local only, 0 at 07:00.       ("Replaced H2O_24hr")
+   - h2o1 = gauge increment for the hour; below 0 or *above 30 mm (Power BI: 100) null. ("Replaced H2O_1hr")
+   - h2o24 = 24 h gauge total, shown at 06:00 local only, 0 at 07:00 when
+     the station has a gauge.                                               ("Replaced H2O_24hr")
    - HS_2 is the second station's depth, with the same range and spike rules.
+   * Temp high/low: the station's hourly min/max, else the hourly mean (the NOAA messages of these
+     stations carry only the mean); tHlFromAvg marks those hours. fb marks hours where temperature
+     or wind came from the fallback station.
    Snow weight (SW) and road temperature/RH are not in the archive, so they are not produced. */
 
 export const HOUR_MS = 3_600_000;
@@ -27,7 +35,10 @@ export const SITE_OFFSET_MS = -6 * HOUR_MS;
 export const HS_MIN = -4;
 export const HS_MAX = 300;
 export const DHS_1H_MAX = 15;
-export const H2O_1H_MAX = 100;
+export const H2O_1H_MAX = 30;
+export const DHS_GAP_PER_H = 2.5;
+export const HN_MIN_CM = 2;
+export const HN_MEDIAN_H = 3;
 export const ERROR_HS_MARK = 350;
 export const WIND_REFERENCES = [25, 40, 60];
 
@@ -70,13 +81,19 @@ function gaugeIncrement(rec, prevRec) {
   return a - b;
 }
 
+/* Largest HS change accepted after `gapMs` since the last accepted value. */
+export const jumpAllowed = (gapMs) => (gapMs <= 6 * HOUR_MS ? DHS_1H_MAX : DHS_1H_MAX + DHS_GAP_PER_H * (gapMs / HOUR_MS));
+const median = (vals) => {
+  const s = [...vals].sort((a, b) => a - b), m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
 /* Range and spike rule for a depth series fed hour by hour (used for HS_2). */
 export function depthFilter() {
   let last = null, lastT = -Infinity;
   return (t, raw) => {
     let v = validHs(raw);
-    const ref = t - lastT <= 6 * HOUR_MS ? last : null;
-    if (v != null && ref != null && Math.abs(v - ref) > DHS_1H_MAX) v = null;
+    if (v != null && last != null && Math.abs(v - last) > jumpAllowed(t - lastT)) v = null;
     if (v != null) { last = v; lastT = t; }
     return v;
   };
@@ -98,25 +115,50 @@ export function buildPairRows(primary, secondary, fromMs, toMs, fallback = []) {
   const end = Math.min(toMs, keys[keys.length - 1] + HOUR_MS);
   const rows = [];
   let lastGood = null, lastGoodT = -Infinity;
+  let base = null, baseT = -Infinity, recent = [];
   const REF_WINDOW_MS = 6 * HOUR_MS;
   const hs2Filter = depthFilter();
   for (let t = start; t < end; t += HOUR_MS) {
     const p = P.get(t), s = S.get(t), f = F.get(t);
-    const pick = (field) => { const v = num(p?.[field]); return v != null ? v : num(f?.[field]); };
+    let usedFb = false;
+    const pick = (field) => {
+      const v = num(p?.[field]); if (v != null) return v;
+      const w = num(f?.[field]); if (w != null) usedFb = true;
+      return w;
+    };
+    const tempAvg = pick("airTempAvg");
+    let tHlFromAvg = false;
+    const hl = (field) => {
+      const v = num(p?.[field]); if (v != null) return v;
+      const pa = num(p?.airTempAvg);
+      if (pa == null) { const w = num(f?.[field]); if (w != null) { usedFb = true; return w; } }
+      if (tempAvg != null) tHlFromAvg = true;
+      return tempAvg;
+    };
     const hsRaw = num(p?.snowHeight);
     let hs = validHs(hsRaw);
     const ref = t - lastGoodT <= REF_WINDOW_MS ? lastGood : null;
     const dHs1 = hs != null && ref != null ? hs - ref : null;
-    if (dHs1 != null && Math.abs(dHs1) > DHS_1H_MAX) hs = null;
+    if (hs != null && lastGood != null && Math.abs(hs - lastGood) > jumpAllowed(t - lastGoodT)) hs = null;
     const hsFilled = hs != null ? hs : lastGood;
-    /* Filled hours add nothing; a gain is only counted against a value from the last 6 h. */
-    const hnFiltered = hs == null ? (lastGood != null ? 0 : null) : (ref != null ? Math.max(0, hs - ref) : null);
+    /* New snow: the 3 h median must rise HN_MIN_CM above the level last counted from. */
+    let hnFiltered;
+    if (hs == null) hnFiltered = lastGood != null ? 0 : null;
+    else {
+      recent = recent.filter((x) => t - x.t < HN_MEDIAN_H * HOUR_MS);
+      recent.push({ t, v: hs });
+      const med = median(recent.map((x) => x.v));
+      if (base == null || t - baseT > REF_WINDOW_MS) { hnFiltered = null; base = med; }
+      else if (med - base >= HN_MIN_CM) { hnFiltered = med - base; base = med; }
+      else { hnFiltered = 0; if (med < base) base = med; }
+      baseT = t;
+    }
     if (hs != null) { lastGood = hs; lastGoodT = t; }
     let h2o1 = gaugeIncrement(p, P.get(t - HOUR_MS));
     if (h2o1 != null && (h2o1 < 0 || h2o1 > H2O_1H_MAX)) h2o1 = null;
-    rows.push({
+    const row = {
       t,
-      tempAvg: pick("airTempAvg"), tempLow: pick("airTempMin"), tempHigh: pick("airTempMax"),
+      tempAvg, tempLow: hl("airTempMin"), tempHigh: hl("airTempMax"),
       rh: pick("relativeHumidity"),
       wspd: pick("windSpeedAvg"), dir: pick("windDirAvg"),
       mxSpd: pick("windSpeedGust"), mxDir: pick("windDirPeak"),
@@ -127,7 +169,10 @@ export function buildPairRows(primary, secondary, fromMs, toMs, fallback = []) {
       h2o1: h2o1 == null ? null : r1(h2o1),
       h2oTotal: num(p?.precipTotal),
       hasData: !!(p || s)
-    });
+    };
+    if (tHlFromAvg) row.tHlFromAvg = true;
+    if (usedFb) row.fb = true;
+    rows.push(row);
   }
   /* 24 h values, from the rows built above. */
   const at = new Map(rows.map((r, i) => [r.t, i]));
@@ -143,7 +188,7 @@ export function buildPairRows(primary, secondary, fromMs, toMs, fallback = []) {
     }
     r.hn24Filtered = hnN ? r1(hn) : null;
     const lh = localHour(r.t);
-    r.h2o24 = lh === 6 ? (h2oN ? r1(h2o) : null) : lh === 7 ? 0 : null;
+    r.h2o24 = lh === 6 ? (h2oN ? r1(h2o) : null) : lh === 7 && h2oN ? 0 : null;
   }
   return rows.filter((r) => r.t >= fromMs && r.t < toMs);
 }
@@ -184,6 +229,8 @@ export function smoothRows(rows, stepHours) {
     r.hn24Filtered = b.hn24; r.h2o24 = b.h2o24; r.h2oTotal = b.h2oTotal;
     r.dir = b.dn ? Math.round(((Math.atan2(b.u, b.v) * 180) / Math.PI + 360) % 360) : null;
     r.errorHs = b.hours && b.err === b.hours ? ERROR_HS_MARK : 0;
+    if (b.fb) r.fb = true;
+    if (b.hl) r.tHlFromAvg = true;
     out.push(r);
   };
   for (const x of rows) {
@@ -191,10 +238,12 @@ export function smoothRows(rows, stepHours) {
     const t = Math.floor((x.t + SITE_OFFSET_MS) / step) * step - SITE_OFFSET_MS;
     if (!b || b.t !== t) {
       flush();
-      b = { t, s: {}, n: {}, tempLow: null, tempHigh: null, mxSpd: null, mxDir: null, hn24: null, h2o24: null, h2oTotal: null, u: 0, v: 0, dn: 0, err: 0, hours: 0 };
+      b = { t, s: {}, n: {}, tempLow: null, tempHigh: null, mxSpd: null, mxDir: null, hn24: null, h2o24: null, h2oTotal: null, u: 0, v: 0, dn: 0, err: 0, hours: 0, fb: 0, hl: 0 };
     }
     b.hours++;
     if (x.errorHs) b.err++;
+    if (x.fb) b.fb++;
+    if (x.tHlFromAvg) b.hl++;
     for (const k of [...MEAN, ...SUM]) if (x[k] != null) { b.s[k] = (b.s[k] || 0) + x[k]; b.n[k] = (b.n[k] || 0) + 1; }
     if (x.tempLow != null) b.tempLow = b.tempLow == null ? x.tempLow : Math.min(b.tempLow, x.tempLow);
     if (x.tempHigh != null) b.tempHigh = b.tempHigh == null ? x.tempHigh : Math.max(b.tempHigh, x.tempHigh);

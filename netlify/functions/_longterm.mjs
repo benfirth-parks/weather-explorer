@@ -1,6 +1,6 @@
 /* Long-term tool, server side: reading a pair's records from the archive, and the per-season daily
    summaries the historic tabs read (Netlify Blobs store "rockies-longterm-v1",
-   daily/<pair>/<season>.json). Completed seasons are built once and kept; the current season is
+   daily-v2/<pair>/<season>.json). Completed seasons are built once and kept; the current season is
    rebuilt when its file is more than REBUILD_AFTER_MS old. */
 import { getStore } from "@netlify/blobs";
 import { readArchive, readHistory } from "./_weather-archive.mjs";
@@ -14,7 +14,8 @@ const REBUILD_AFTER_MS = 6 * HOUR_MS;
 const LEAD_IN_MS = 30 * HOUR_MS;
 
 const store = () => getStore({ name: STORE, consistency: "strong" });
-const dailyKey = (pairId, season) => `daily/${pairId}/${season}.json`;
+/* daily-v2: rebuilt with the 20 Dec 2026 audit rules (temp fallback, HN noise floor, spike gap rule). */
+const dailyKey = (pairId, season) => `daily-v2/${pairId}/${season}.json`;
 
 /* One station's records for [fromMs, toMs): hot archive plus yearly history files, gauge blips held. */
 export async function stationRecords(stationId, fromMs, toMs, archiveCache) {

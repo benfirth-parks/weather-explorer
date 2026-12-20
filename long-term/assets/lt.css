@@ -18,6 +18,31 @@
 .lt-pane .panel{min-height:0}
 .lt-pane .chart-box{height:58vh;min-height:340px}
 .lt-pane .chart-box.lt-short{height:40vh;min-height:280px}
+.lt-pane .chart-box.lt-panel{height:30vh;min-height:220px}
+.lt-pane .chart-box.lt-panel-short{height:24vh;min-height:190px}
+.lt-charts{display:flex;flex-direction:column;gap:var(--space-4)}
+.lt-head-panel{padding-bottom:0}
+.lt-head-panel .panel-header{margin-bottom:0}
+.lt-tab{display:flex;flex-direction:column;gap:1px}
+.lt-tab-pbi{font-size:10px;color:var(--color-text-faint);font-weight:400}
+.lt-tab-select{display:none;width:100%}
+.lt-toolbar{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:var(--space-3)}
+.lt-toolbar:empty,.lt-cards:empty{display:none}
+.lt-toolbar-actions{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap}
+.lt-seg{display:flex;gap:2px;background:var(--color-surface-offset);border-radius:var(--radius-full);padding:2px}
+.lt-avail{display:flex;flex-wrap:wrap;align-items:center;gap:4px;flex:1;min-width:260px}
+.lt-avail-label{font-size:var(--text-xs);color:var(--color-text-muted);margin-right:4px}
+.lt-avail-chip{font-size:10px;padding:2px 8px;border-radius:var(--radius-full);border:1px solid var(--color-border);white-space:nowrap}
+.lt-avail-chip.good{color:var(--color-success);border-color:color-mix(in srgb,var(--color-success) 45%,transparent)}
+.lt-avail-chip.part{color:var(--color-warning);border-color:color-mix(in srgb,var(--color-warning) 45%,transparent)}
+.lt-avail-chip.none{color:var(--color-text-faint);text-decoration:line-through}
+.lt-avail-note{flex-basis:100%;font-size:var(--text-xs);color:var(--color-text-faint)}
+.lt-cards .kpi-row{padding:0}
+.lt-kpi-note{font-size:10px;color:var(--color-text-faint);margin-top:var(--space-2);min-height:1em}
+.lt-png{font-size:var(--text-xs);padding:2px 8px}
+.lt-more{margin-top:var(--space-2)}
+.lt-stack-pick{margin:0 0 var(--space-2)}
+.legend-item.lt-legend-empty{opacity:.4;text-decoration:line-through;cursor:default}
 .lt-rose-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-5)}
 .lt-rose-grid .chart-box{height:46vh;min-height:320px}
 @media (max-width:1100px){.lt-rose-grid{grid-template-columns:1fr}}
@@ -40,6 +65,8 @@
   .app{grid-template-columns:1fr;grid-template-rows:52px auto 1fr;height:auto;min-height:100dvh}
   .topbar{grid-column:1}
   .brand-sub,.lt-refresh{display:none}
+  .lt-tab-list{display:none}
+  .lt-tab-select{display:block}
   .sidebar{grid-column:1;border-right:none;border-bottom:1px solid var(--color-divider)}
   .about-section{display:none}
   .main{grid-column:1}
