@@ -365,10 +365,10 @@ export async function fetchLrgsMessages({ addresses, sinceHours, sinceMs, untilM
     let c;
     try {
       try {
-        c = await hello(host, user, password, "sha256", deadlineMs);
+        c = await hello(host, user, password, "sha256", Math.max(1000, stopAt - Date.now()));
       } catch (e) {
         if (!(e instanceof LrgsError && e.code === ERR_DAUTHFAILED)) throw e;
-        c = await hello(host, user, password, "sha1", deadlineMs);
+        c = await hello(host, user, password, "sha1", Math.max(1000, stopAt - Date.now()));
       }
       const window = Number.isFinite(sinceMs)
         ? [`DRS_SINCE: ${lrgsTime(sinceMs)}`, `DRS_UNTIL: ${lrgsTime(untilMs)}`]
