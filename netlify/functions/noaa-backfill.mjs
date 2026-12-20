@@ -3,8 +3,8 @@ import { runBackfill } from "./_noaa-history.mjs";
 import { invalidateSeasons } from "./_longterm.mjs";
 import { seasonOf } from "../../long-term/assets/lt-qc.js";
 
-/* NOAA history backfill (see _noaa-history.mjs). Runs every 5 minutes except :10 to :20 and :40, clear of the
-   archive sync at :15 and the long-term build at :40. Once every LRGS server comes up empty it only reads its state and stops. */
+/* NOAA history backfill (see _noaa-history.mjs). Runs every minute except :13 to :17, clear of the
+   archive sync at :15 (it writes the same station files). The lease keeps runs apart. Once every LRGS server comes up empty it only reads its state and stops. */
 async function run() {
   const report = await runBackfill();
   const current = seasonOf(Date.now());
@@ -16,4 +16,4 @@ async function run() {
   return new Response(JSON.stringify({ state, log }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } });
 }
 
-export default schedule("0,5,25,30,35,45,50,55 * * * *", run);
+export default schedule("0-12,18-59 * * * *", run);

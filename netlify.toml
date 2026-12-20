@@ -73,7 +73,7 @@
 
 # NOAA history backfill: walks back day by day until the LRGS servers hold nothing older, then idles.
 [functions."noaa-backfill"]
-  schedule = "0,5,25,30,35,45,50,55 * * * *"
+  schedule = "0-12,18-59 * * * *"
 
 # Site health check: 45 minutes past every hour, in UTC.
 [functions."site-health-check"]
