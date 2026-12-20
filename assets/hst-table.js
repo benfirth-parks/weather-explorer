@@ -33,7 +33,10 @@ function fill() {
     if (cell.dataset.hstDone === '1') continue;
     cell.dataset.hstDone = '1';
     cell.textContent = '…';
-    Promise.all([records(id), rdpsFor(id)]).then(([data, forecast]) => { if (cell.isConnected) show(cell, stormSnow(data, Date.now(), {gaugeCheck: HN_GAUGE_CHECK_IDS.has(id), forecast})); })
+    /* The Japan page sets its own gauge-checked stations and has no RDPS forecast. */
+    const gaugeIds = window.WX_HN_GAUGE_CHECK_IDS || HN_GAUGE_CHECK_IDS;
+    const forecastFor = window.WX_NO_RDPS ? Promise.resolve(null) : rdpsFor(id);
+    Promise.all([records(id), forecastFor]).then(([data, forecast]) => { if (cell.isConnected) show(cell, stormSnow(data, Date.now(), {gaugeCheck: gaugeIds.has(id), forecast})); })
       .catch(() => { if (cell.isConnected) { cell.textContent = '—'; cell.title = 'Archive unavailable'; } });
   }
 }

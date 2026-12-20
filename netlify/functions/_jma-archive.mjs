@@ -2,7 +2,7 @@
    and answers /api/jma from the archive plus a live top-up. See _jma.mjs for the data itself. */
 import { getStore } from "@netlify/blobs";
 import {
-  JMA_STATIONS, MODEL_POINTS, RETENTION_DAYS, STORE_NAME, blocksBetween, fetchBlock, fetchLive, fetchModel,
+  JMA_STATIONS, MODEL_POINTS, MODEL_PAST_DAYS_MAX, RETENTION_DAYS, STORE_NAME, blocksBetween, fetchBlock, fetchLive, fetchModel,
   mergeRecords, monthKeysBetween, byMonth, pool,
 } from "./_jma.mjs";
 
@@ -57,6 +57,18 @@ export async function syncJma({ now = Date.now(), fetchImpl = fetch } = {}) {
       summary.failed.push(`${id}: ${e.message}`);
     }
   });
+  /* Model points (audit, 20 Dec 2026): keep the last day of each run, so the record outlasts Open-Meteo's
+     92 days. A later run's value for the same hour replaces an earlier one. */
+  summary.models = 0;
+  await pool(Object.keys(MODEL_POINTS), 4, async (id) => {
+    try {
+      const records = await fetchModel(id, 30, { fetchImpl, now });
+      if (records.length) await writeRecords(s, id, records);
+      summary.models++;
+    } catch (e) {
+      summary.failed.push(`${id}: ${e.message}`);
+    }
+  });
   state.lastSync = summary.at;
   await s.setJSON("state.json", state);
   summary.succeeded = summary.stations > 0;
@@ -67,7 +79,16 @@ export async function syncJma({ now = Date.now(), fetchImpl = fetch } = {}) {
    RETENTION_DAYS (new deploys, the newest minutes before the next sync). Model points come straight
    from Open-Meteo. */
 export async function recordsFor(id, hours, { now = Date.now(), fetchImpl = fetch } = {}) {
-  if (MODEL_POINTS[id]) return fetchModel(id, hours, { fetchImpl, now });
+  if (MODEL_POINTS[id]) {
+    /* Live from Open-Meteo for what it still serves, the archive for anything older. */
+    const from = now - hours * HOUR;
+    const liveHours = Math.min(hours, (MODEL_PAST_DAYS_MAX - 1) * 24);
+    const live = await fetchModel(id, liveHours, { fetchImpl, now });
+    if (hours <= liveHours) return live;
+    let archived = [];
+    try { archived = await readArchive(id, from, now); } catch { archived = []; }
+    return mergeRecords(archived, live).filter((r) => Date.parse(r.measurementDateTime) >= from);
+  }
   if (!JMA_STATIONS[id]) throw new Error("Unknown station");
   const from = now - hours * HOUR;
   let archived = [];
