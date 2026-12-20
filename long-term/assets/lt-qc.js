@@ -28,6 +28,8 @@
    * Temp high/low: the station's hourly min/max, else the hourly mean (the NOAA messages of these
      stations carry only the mean); tHlFromAvg marks those hours. fb marks hours where temperature
      or wind came from the fallback station.
+   * tempUp: the HS_2 (high) station's mean temperature, for the tables' "temp high station" column.
+   * mxDir: when no gust direction is sent, the hour's wind direction (mxDirFromAvg).
    * Extra sources per pair (lt-pairs.js, Ben's feedback 20 Dec 2026): the gauge station for h2o1/h2o24
      (precip), the RH station (rh), a second mean temperature (tempAvg2), a duplicate depth sensor
      (hsAlt, same range and spike rules as HS_2) and Sunshine's snow scale (sw, mm water equivalent).
@@ -178,6 +180,7 @@ export function buildPairRows(primary, secondary, fromMs, toMs, fallback = [], e
       errorHs: hs == null ? ERROR_HS_MARK : 0,
       hnFiltered: hnFiltered == null ? null : r1(hnFiltered),
       hs2: hs2Filter(t, num(s?.snowHeight)),
+      tempUp: num(s?.airTempAvg),
       h2o1: h2o1 == null ? null : r1(h2o1),
       h2oTotal: num(gauge.get(t)?.precipTotal),
       hasData: !!(p || s)
@@ -185,6 +188,9 @@ export function buildPairRows(primary, secondary, fromMs, toMs, fallback = [], e
     if (T2) row.tempAvg2 = num(T2.get(t)?.airTempAvg);
     if (A) row.hsAlt = hsAltFilter(t, num(A.get(t)?.snowHeight));
     if (extra.snowScale) { const w = num(p?.newSnow); row.sw = w != null && w >= SW_MIN && w <= SW_MAX ? w : null; }
+    /* Mx dir (Ben, 20 Dec 2026): the direction recorded with the maximum gust. No pair station sends a
+       gust direction (audit, 20 Dec 2026), so it is then the hour's recorded wind direction, marked mxDirFromAvg. */
+    if (row.mxDir == null && row.mxSpd != null && row.dir != null) { row.mxDir = row.dir; row.mxDirFromAvg = true; }
     if (tHlFromAvg) row.tHlFromAvg = true;
     if (usedFb) row.fb = true;
     rows.push(row);
@@ -228,7 +234,7 @@ export function resolutionFor(spanMs) {
   const d = spanMs / (24 * HOUR_MS);
   return d <= 7 ? 1 : d <= 31 ? 3 : d <= 120 ? 6 : d <= 1100 ? 24 : 168;
 }
-const MEAN = ["tempAvg", "tempAvg2", "rh", "wspd", "hs", "hs2", "hsAlt", "sw", "hsFilled", "hsRaw", "dHs24"];
+const MEAN = ["tempAvg", "tempAvg2", "tempUp", "rh", "wspd", "hs", "hs2", "hsAlt", "sw", "hsFilled", "hsRaw", "dHs24"];
 const SUM = ["hnFiltered", "h2o1", "dHs1"];
 export function smoothRows(rows, stepHours) {
   if (!(stepHours > 1)) return rows;
@@ -246,6 +252,7 @@ export function smoothRows(rows, stepHours) {
     r.errorHs = b.hours && b.err === b.hours ? ERROR_HS_MARK : 0;
     if (b.fb) r.fb = true;
     if (b.hl) r.tHlFromAvg = true;
+    if (r.mxDir != null && b.mxDirFromAvg) r.mxDirFromAvg = true;
     out.push(r);
   };
   for (const x of rows) {
@@ -262,7 +269,7 @@ export function smoothRows(rows, stepHours) {
     for (const k of [...MEAN, ...SUM]) if (x[k] != null) { b.s[k] = (b.s[k] || 0) + x[k]; b.n[k] = (b.n[k] || 0) + 1; }
     if (x.tempLow != null) b.tempLow = b.tempLow == null ? x.tempLow : Math.min(b.tempLow, x.tempLow);
     if (x.tempHigh != null) b.tempHigh = b.tempHigh == null ? x.tempHigh : Math.max(b.tempHigh, x.tempHigh);
-    if (x.mxSpd != null && (b.mxSpd == null || x.mxSpd > b.mxSpd)) { b.mxSpd = x.mxSpd; b.mxDir = x.mxDir ?? null; }
+    if (x.mxSpd != null && (b.mxSpd == null || x.mxSpd > b.mxSpd)) { b.mxSpd = x.mxSpd; b.mxDir = x.mxDir ?? x.dir ?? null; b.mxDirFromAvg = x.mxDir == null || !!x.mxDirFromAvg; }
     if (x.hn24Filtered != null) b.hn24 = b.hn24 == null ? x.hn24Filtered : Math.max(b.hn24, x.hn24Filtered);
     if (x.h2o24) b.h2o24 = (b.h2o24 || 0) + x.h2o24;
     if (x.h2oTotal != null) b.h2oTotal = x.h2oTotal;

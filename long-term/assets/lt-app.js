@@ -11,7 +11,7 @@ import { STATION_COLOURS, STATION_NAMES } from "./lt-colours.js";
 import { seasonStartMs, seasonOf, HOUR_MS, SITE_OFFSET_MS } from "./lt-qc.js";
 import {
   renderSeasonTimeGraph, renderSeasonDataTable, renderPrecipFocus, renderWindRose,
-  renderHxHs, renderHsStack, renderTempStack, renderHxTimeGraph, renderHxDataTable, CSV_COLUMNS
+  renderHxHs, renderHsStack, renderTempStack, renderHxTimeGraph, renderHxDataTable, CSV_COLUMNS, columnLabels
 } from "./lt-charts.js";
 import { toCsv } from "./lt-table.js";
 import { renderSummary, renderAvailability } from "./lt-summary.js";
@@ -235,7 +235,7 @@ function drawToolbar(data, tab) {
     const csv = document.createElement("button"); csv.type = "button"; csv.className = "btn btn-ghost"; csv.textContent = "Download CSV";
     csv.title = "The rows behind this view (hourly up to a year, daily beyond)";
     csv.addEventListener("click", () => {
-      const blob = new Blob([toCsv(data.rows, CSV_COLUMNS, data.resolution)], { type: "text/csv" });
+      const blob = new Blob([toCsv(data.rows, CSV_COLUMNS, data.resolution, columnLabels(pairById(state.pair)))], { type: "text/csv" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
       a.download = `${state.pair}_${dayStr(data.from ?? data.rows[0].t)}_${dayStr((data.to ?? data.rows[data.rows.length - 1].t) - 1)}.csv`;
       a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
