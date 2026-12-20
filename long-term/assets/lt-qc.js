@@ -28,7 +28,10 @@
    * Temp high/low: the station's hourly min/max, else the hourly mean (the NOAA messages of these
      stations carry only the mean); tHlFromAvg marks those hours. fb marks hours where temperature
      or wind came from the fallback station.
-   Snow weight (SW) and road temperature/RH are not in the archive, so they are not produced. */
+   * Extra sources per pair (lt-pairs.js, Ben's feedback 20 Dec 2026): the gauge station for h2o1/h2o24
+     (precip), the RH station (rh), a second mean temperature (tempAvg2), a duplicate depth sensor
+     (hsAlt, same range and spike rules as HS_2) and Sunshine's snow scale (sw, mm water equivalent).
+   Road temperature/RH are not in the archive, so they are not produced. */
 
 export const HOUR_MS = 3_600_000;
 export const SITE_OFFSET_MS = -6 * HOUR_MS;
@@ -41,6 +44,9 @@ export const HN_MIN_CM = 2;
 export const HN_MEDIAN_H = 3;
 export const ERROR_HS_MARK = 350;
 export const WIND_REFERENCES = [25, 40, 60];
+/* Snow scale water equivalent (mm) outside this range is not a reading. */
+export const SW_MIN = 0;
+export const SW_MAX = 2500;
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : (v != null && v !== "" && Number.isFinite(Number(v)) ? Number(v) : null));
 const r1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
@@ -106,9 +112,14 @@ export function depthFilter() {
  * @param {number} fromMs first hour to return (rows before it are used only as lead-in)
  * @param {number} toMs   end, exclusive
  * @param {object[]} [fallback] records used for temp/wind/RH when the primary has none that hour
+ * @param {object} [extra] other sources (lt-pairs.js): { precip, rh, temp2, hsAlt } record arrays, and
+ *   snowScale: true to keep the primary's snow scale reading (SW, archived as newSnow) as `sw`
  */
-export function buildPairRows(primary, secondary, fromMs, toMs, fallback = []) {
+export function buildPairRows(primary, secondary, fromMs, toMs, fallback = [], extra = {}) {
   const P = byHour(primary), S = byHour(secondary), F = byHour(fallback);
+  const G = extra.precip ? byHour(extra.precip) : null, R = extra.rh ? byHour(extra.rh) : null;
+  const T2 = extra.temp2 ? byHour(extra.temp2) : null, A = extra.hsAlt ? byHour(extra.hsAlt) : null;
+  const hsAltFilter = depthFilter();
   const keys = [...new Set([...P.keys(), ...S.keys()])].sort((a, b) => a - b);
   if (!keys.length) return [];
   const start = Math.min(keys[0], fromMs);
@@ -154,12 +165,13 @@ export function buildPairRows(primary, secondary, fromMs, toMs, fallback = []) {
       baseT = t;
     }
     if (hs != null) { lastGood = hs; lastGoodT = t; }
-    let h2o1 = gaugeIncrement(p, P.get(t - HOUR_MS));
+    const gauge = G || P;
+    let h2o1 = gaugeIncrement(gauge.get(t), gauge.get(t - HOUR_MS));
     if (h2o1 != null && (h2o1 < 0 || h2o1 > H2O_1H_MAX)) h2o1 = null;
     const row = {
       t,
       tempAvg, tempLow: hl("airTempMin"), tempHigh: hl("airTempMax"),
-      rh: pick("relativeHumidity"),
+      rh: R ? num(R.get(t)?.relativeHumidity) : pick("relativeHumidity"),
       wspd: pick("windSpeedAvg"), dir: pick("windDirAvg"),
       mxSpd: pick("windSpeedGust"), mxDir: pick("windDirPeak"),
       hsRaw, hs, hsFilled, dHs1: dHs1 == null ? null : r1(dHs1),
@@ -167,9 +179,12 @@ export function buildPairRows(primary, secondary, fromMs, toMs, fallback = []) {
       hnFiltered: hnFiltered == null ? null : r1(hnFiltered),
       hs2: hs2Filter(t, num(s?.snowHeight)),
       h2o1: h2o1 == null ? null : r1(h2o1),
-      h2oTotal: num(p?.precipTotal),
+      h2oTotal: num(gauge.get(t)?.precipTotal),
       hasData: !!(p || s)
     };
+    if (T2) row.tempAvg2 = num(T2.get(t)?.airTempAvg);
+    if (A) row.hsAlt = hsAltFilter(t, num(A.get(t)?.snowHeight));
+    if (extra.snowScale) { const w = num(p?.newSnow); row.sw = w != null && w >= SW_MIN && w <= SW_MAX ? w : null; }
     if (tHlFromAvg) row.tHlFromAvg = true;
     if (usedFb) row.fb = true;
     rows.push(row);
@@ -213,7 +228,7 @@ export function resolutionFor(spanMs) {
   const d = spanMs / (24 * HOUR_MS);
   return d <= 7 ? 1 : d <= 31 ? 3 : d <= 120 ? 6 : d <= 1100 ? 24 : 168;
 }
-const MEAN = ["tempAvg", "rh", "wspd", "hs", "hs2", "hsFilled", "hsRaw", "dHs24"];
+const MEAN = ["tempAvg", "tempAvg2", "rh", "wspd", "hs", "hs2", "hsAlt", "sw", "hsFilled", "hsRaw", "dHs24"];
 const SUM = ["hnFiltered", "h2o1", "dHs1"];
 export function smoothRows(rows, stepHours) {
   if (!(stepHours > 1)) return rows;

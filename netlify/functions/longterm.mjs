@@ -32,7 +32,7 @@ export default async (request) => {
   try {
     const { rows, lastRefresh } = await pairRows(pair, w.fromMs, w.toMs);
     return json({
-      pair: pair.id, name: pair.name, stations: { primary: pair.primary, hs2: pair.hs2, fallback: pair.fallback },
+      pair: pair.id, name: pair.name, stations: { primary: pair.primary, hs2: pair.hs2, fallback: pair.fallback, precip: pair.precip || null, rh: pair.rh || null, temp2: pair.temp2 || null, hsAlt: pair.hsAlt || null },
       from: new Date(w.fromMs).toISOString(), to: new Date(w.toMs).toISOString(), resolution: 1,
       lastRefresh, rows
     }, 200, { "Cache-Control": rows.length ? "public, max-age=60, s-maxage=300, stale-while-revalidate=600" : "no-store" });

@@ -6,7 +6,7 @@
    Time segments (Ben, 19 Dec 2026): drag across any graph to zoom into that segment; Back returns
    to the range before, Reset to the tab's default. Ranges up to 370 days load hourly data, longer
    ones the daily summaries; the graphs smooth by range width (lt-qc.js resolutionFor). */
-import { PAIRS, pairById } from "./lt-pairs.js";
+import { PAIRS, pairById, pairStations } from "./lt-pairs.js";
 import { STATION_COLOURS, STATION_NAMES } from "./lt-colours.js";
 import { seasonStartMs, seasonOf, HOUR_MS, SITE_OFFSET_MS } from "./lt-qc.js";
 import {
@@ -142,7 +142,7 @@ function drawControls() {
     const info = document.createElement("div"); info.className = "station-info";
     const nm = document.createElement("div"); nm.className = "station-name"; nm.textContent = p.name;
     const meta = document.createElement("div"); meta.className = "station-meta";
-    meta.textContent = [p.primary, p.hs2, p.fallback].filter((x, i, a) => x && a.indexOf(x) === i).map((id) => STATION_NAMES[id] || id).join(" · ");
+    meta.textContent = pairStations(p).map((id) => STATION_NAMES[id] || id).join(" · ");
     info.append(nm, meta); item.append(sw, info);
     const pick = () => { if (state.pair !== p.id) { state.pair = p.id; update(); } };
     item.addEventListener("click", pick);

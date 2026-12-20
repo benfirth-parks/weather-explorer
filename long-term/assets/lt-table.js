@@ -6,6 +6,7 @@ export const COLUMNS = {
   tempLow:      { label: "Temp low",   unit: "°C" },
   tempHigh:     { label: "Temp high",  unit: "°C" },
   tempAvg:      { label: "Temp avg",   unit: "°C" },
+  tempAvg2:     { label: "Temp avg 2", unit: "°C" },
   rh:           { label: "RH",         unit: "%" },
   wspd:         { label: "Wspd",       unit: "km/h" },
   dir:          { label: "Dir",        unit: "°", color: "wspd" },
@@ -14,13 +15,15 @@ export const COLUMNS = {
   hs:           { label: "HS",         unit: "cm" },
   hsRaw:        { label: "HS raw",     unit: "cm", plain: true },
   hs2:          { label: "HS_2",       unit: "cm" },
+  hsAlt:        { label: "HS dup",     unit: "cm" },
   dHs1:         { label: "ΔHS 1 h",    unit: "cm" },
   dHs24:        { label: "ΔHS 24 h",   unit: "cm" },
   hnFiltered:   { label: "HN filt",    unit: "cm" },
   hn24Filtered: { label: "HN24 filt",  unit: "cm" },
   h2o1:         { label: "H2O 1 h",    unit: "mm" },
   h2o24:        { label: "H2O 24 h",   unit: "mm" },
-  h2oTotal:     { label: "H2O total",  unit: "mm", plain: true }
+  h2oTotal:     { label: "H2O total",  unit: "mm", plain: true },
+  sw:           { label: "Snow scale", unit: "mm" }
 };
 
 const fmt = (v) => (v == null ? "" : Number.isInteger(v) ? String(v) : v.toFixed(1));

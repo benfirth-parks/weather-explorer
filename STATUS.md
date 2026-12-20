@@ -27,6 +27,11 @@ stations); new snow needs a 2 cm rise in the 3 h median HS; HS jumps after a gap
 gap; H2O 1 h capped at 30 mm; daily summaries rebuilt under `daily-v2/`. Time graphs default to stacked
 panels with a "Power BI view" switch; season stacks show the past-season range and median; summary cards,
 data availability strip, CSV and PNG export. Plain tab names, with the Power BI page names under them.
+Feedback changes (20 Dec 2026): per-pair extra sources in `lt-pairs.js`: Bow precip from the AB Env gauge
+(`fts-bowprecip`, also drawn as a duplicate HS line), Simpson precip and a second temperature line from Vermillion
+Crossing, Sunshine RH from Lookout, Sunshine snow scale (SW, mm SWE) on the precip panel. HS axis snow blue, wind
+class lines and wind axis purple; wind and temp lines finer (see-through on the Power BI view). Daily summaries
+rebuilt under `daily-v3/`.
 
 ## NOAA history backfill
 `noaa-backfill` (at :00, :30, :50) walks back one UTC day at a time asking every LRGS server for older messages,

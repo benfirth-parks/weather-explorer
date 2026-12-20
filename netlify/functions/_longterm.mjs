@@ -14,8 +14,9 @@ const REBUILD_AFTER_MS = 6 * HOUR_MS;
 const LEAD_IN_MS = 30 * HOUR_MS;
 
 const store = () => getStore({ name: STORE, consistency: "strong" });
-/* daily-v2: rebuilt with the 20 Dec 2026 audit rules (temp fallback, HN noise floor, spike gap rule). */
-const dailyKey = (pairId, season) => `daily-v2/${pairId}/${season}.json`;
+/* daily-v2: rebuilt with the 20 Dec 2026 audit rules (temp fallback, HN noise floor, spike gap rule).
+   daily-v3: per-pair gauge, RH, second temperature, duplicate HS and snow scale (feedback, 20 Dec 2026). */
+const dailyKey = (pairId, season) => `daily-v3/${pairId}/${season}.json`;
 
 /* One station's records for [fromMs, toMs): hot archive plus yearly history files, gauge blips held. */
 export async function stationRecords(stationId, fromMs, toMs, archiveCache) {
@@ -37,7 +38,12 @@ export async function pairRows(pair, fromMs, toMs, archiveCache) {
   const got = Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await stationRecords(id, fromMs - LEAD_IN_MS, toMs, archiveCache)])));
   const rows = buildPairRows(
     got[pair.primary].records, pair.hs2 ? got[pair.hs2].records : [], fromMs, toMs,
-    pair.fallback ? got[pair.fallback].records : []
+    pair.fallback ? got[pair.fallback].records : [],
+    {
+      precip: pair.precip ? got[pair.precip].records : null, rh: pair.rh ? got[pair.rh].records : null,
+      temp2: pair.temp2 ? got[pair.temp2].records : null, hsAlt: pair.hsAlt ? got[pair.hsAlt].records : null,
+      snowScale: !!pair.snowScale
+    }
   );
   const synced = ids.map((id) => got[id].lastSyncedAt).filter(Boolean).sort();
   return { rows, lastRefresh: synced[0] || null };
