@@ -36,6 +36,9 @@ Second batch (20 Dec 2026): tables show temperature by station (low stn = primar
 valley = Vermillion, or Boulder itself), headers name their stations; Mx dir is the direction of the max-gust
 hour (no pair station sends a gust direction); legends draw a sample of each line; Vermillion temp pale pink.
 Daily summaries under `daily-v4/`.
+Third batch (20 Dec 2026): temperature lines are hourly means by station (high = HS_2 station, low = primary
+alone via `tempLo`, valley = Vermillion or Boulder, solid pale pink); the min/max and mean lines are gone from the
+time graphs. Daily summaries under `daily-v5/`.
 
 ## NOAA history backfill
 `noaa-backfill` (at :00, :30, :50) walks back one UTC day at a time asking every LRGS server for older messages,

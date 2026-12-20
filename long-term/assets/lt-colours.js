@@ -6,6 +6,7 @@ export const SERIES = {
   tempAvg:      { label: "Avg temp (°C)",        color: "#B0127A" },
   tempAvg2:     { label: "Avg temp (°C)",        color: "#F5A3CF" }, // pale pink, lighter than temp low (Ben, 20 Dec 2026)
   tempUp:       { label: "Temp high station (°C)", color: "#702254" },
+  tempLo:       { label: "Temp low station (°C)",  color: "#F8019D" },
   rh:           { label: "RH (%)",               color: "#6F9CC4" },
   tempRoad:     { label: "Road temp (°C)",       color: "#F899D5" },
   wspd:         { label: "Avg wind (km/h)",      color: "#77E636" },

@@ -205,3 +205,12 @@ test("feedback 20 Dec (2nd): high-station temp, Mx dir from the max-gust hour", 
   assert.equal(sent[0].mxDir, 300);
   assert.ok(!sent[0].mxDirFromAvg);
 });
+
+test("feedback 20 Dec (3rd): temp low is the low station alone, no fallback", () => {
+  const prim = [rec(0, { airTempAvg: -4 }), rec(1, { snowHeight: 50 })];
+  const fb = [rec(0, { airTempAvg: -12 }), rec(1, { airTempAvg: -13 })];
+  const rows = buildPairRows(prim, fb, T0, T0 + 2 * HOUR_MS, fb);
+  assert.deepEqual(rows.map((r) => r.tempLo), [-4, null]);
+  assert.deepEqual(rows.map((r) => r.tempUp), [-12, -13]);
+  assert.equal(rows[1].tempAvg, -13); // the summary's mean still falls back
+});
