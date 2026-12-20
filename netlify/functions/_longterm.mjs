@@ -15,8 +15,9 @@ const LEAD_IN_MS = 30 * HOUR_MS;
 
 const store = () => getStore({ name: STORE, consistency: "strong" });
 /* daily-v2: rebuilt with the 20 Dec 2026 audit rules (temp fallback, HN noise floor, spike gap rule).
-   daily-v3: per-pair gauge, RH, second temperature, duplicate HS and snow scale (feedback, 20 Dec 2026). */
-const dailyKey = (pairId, season) => `daily-v3/${pairId}/${season}.json`;
+   daily-v3: per-pair gauge, RH, second temperature, duplicate HS and snow scale (feedback, 20 Dec 2026).
+   daily-v4: high-station temperature (tempUp) and Mx dir from the max-gust hour (feedback, 20 Dec 2026). */
+const dailyKey = (pairId, season) => `daily-v4/${pairId}/${season}.json`;
 
 /* One station's records for [fromMs, toMs): hot archive plus yearly history files, gauge blips held. */
 export async function stationRecords(stationId, fromMs, toMs, archiveCache) {

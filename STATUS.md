@@ -32,6 +32,10 @@ Feedback changes (20 Dec 2026): per-pair extra sources in `lt-pairs.js`: Bow pre
 Crossing, Sunshine RH from Lookout, Sunshine snow scale (SW, mm SWE) on the precip panel. HS axis snow blue, wind
 class lines and wind axis purple; wind and temp lines finer (see-through on the Power BI view). Daily summaries
 rebuilt under `daily-v3/`.
+Second batch (20 Dec 2026): tables show temperature by station (low stn = primary, high stn = HS_2 station,
+valley = Vermillion, or Boulder itself), headers name their stations; Mx dir is the direction of the max-gust
+hour (no pair station sends a gust direction); legends draw a sample of each line; Vermillion temp pale pink.
+Daily summaries under `daily-v4/`.
 
 ## NOAA history backfill
 `noaa-backfill` (at :00, :30, :50) walks back one UTC day at a time asking every LRGS server for older messages,

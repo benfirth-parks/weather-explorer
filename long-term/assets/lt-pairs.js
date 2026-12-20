@@ -7,6 +7,9 @@
    rh: the station RH comes from (Sunshine Village has no RH sensor; Lookout does).
    temp2: a second station's mean temperature, drawn beside the pair's (Vermillion Crossing).
    hsAlt: a duplicate depth sensor, drawn as its own line (the AB Env station at Bow Summit).
+   valley: the primary is itself a valley-bottom station (Boulder); temp2 is the pair's valley station.
+   Tables (Ben, 20 Dec 2026, second batch): temp low = the low station, temp high = the high (HS_2)
+   station, temp valley = the valley-bottom station.
    snowScale: the primary's snow scale (Sunshine's AB Env "SW", water equivalent in mm).
    To confirm with Ben against the Azure table names (Phase 1 PR). */
 export const PAIRS = [
@@ -15,7 +18,7 @@ export const PAIRS = [
   { id: "sunshine-lookout",   name: "Sunshine-Lookout",   primary: "fts-sunshine",  hs2: "fts-lookout", fallback: "fts-lookout", rh: "fts-lookout", snowScale: true },
   { id: "stanley-whymper",    name: "Stanley-Whymper",    primary: "fts-stanley",   hs2: "fts-whymper", fallback: "fts-whymper" },
   { id: "bosworth",           name: "Bosworth",           primary: "fts-boslo",     hs2: "fts-bosup",   fallback: "fts-bosup" },
-  { id: "boulder",            name: "Boulder",            primary: "fts-boulder",   hs2: null,          fallback: null }
+  { id: "boulder",            name: "Boulder",            primary: "fts-boulder",   hs2: null,          fallback: null, valley: true }
 ];
 export const pairById = (id) => PAIRS.find((p) => p.id === id) || null;
 export const pairStations = (p) => [p.primary, p.hs2, p.fallback, p.precip, p.rh, p.temp2, p.hsAlt].filter((x, i, a) => x && a.indexOf(x) === i);

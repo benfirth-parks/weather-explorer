@@ -163,6 +163,41 @@ function enableSelect(chart, box, ctx) {
   chart.canvas.addEventListener("dblclick", () => ctx.onBack?.());
 }
 
+/* Legend key (Ben, 20 Dec 2026): a sample of the line as drawn, solid, dashed or dotted, at its own
+   width, instead of a coloured dot. Filled areas show a block, marker-only series their marker. */
+function legendSample(ds) {
+  const w = 28, h = 12, dpr = window.devicePixelRatio || 1;
+  const cv = document.createElement("canvas");
+  cv.className = "lt-legend-line"; cv.width = w * dpr; cv.height = h * dpr;
+  cv.style.width = w + "px"; cv.style.height = h + "px";
+  cv.setAttribute("aria-hidden", "true");
+  const g = cv.getContext("2d");
+  g.scale(dpr, dpr);
+  const solid = ds.legendColor || ds.borderColor;
+  const lineShown = ds.showLine !== false && ds.borderWidth > 0;
+  const markerShown = ds.showLine === false || (ds.pointRadius > 0 && ds.pointStyle);
+  if (!lineShown && !markerShown) { // a filled area, or a band that only carries the legend
+    g.fillStyle = ds.fill && typeof ds.backgroundColor === "string" ? ds.backgroundColor : solid;
+    g.fillRect(1, 2, w - 2, h - 4);
+    return cv;
+  }
+  if (ds.fill && typeof ds.backgroundColor === "string") { g.fillStyle = ds.backgroundColor; g.fillRect(1, h / 2, w - 2, h / 2 - 1); }
+  if (lineShown) {
+    g.strokeStyle = solid;
+    g.lineWidth = Math.max(1.2, Math.min(3.6, ds.borderWidth + 0.4));
+    g.setLineDash(ds.borderDash || []);
+    g.lineCap = "butt";
+    g.beginPath(); g.moveTo(1, h / 2); g.lineTo(w - 1, h / 2); g.stroke();
+  }
+  if (markerShown) {
+    g.setLineDash([]); g.fillStyle = solid;
+    const r = Math.max(2, ds.pointRadius || 2);
+    if (ds.pointStyle === "rectRot") { g.save(); g.translate(w / 2, h / 2); g.rotate(Math.PI / 4); g.fillRect(-r, -r, 2 * r, 2 * r); g.restore(); }
+    else g.fillRect(w / 2 - r, h / 2 - r, 2 * r, 2 * r);
+  }
+  return cv;
+}
+
 /* Legend under a graph. Series with no data in the range are greyed and hidden (audit, 20 Dec 2026). */
 function drawLegend(el, c, key, defaultHidden) {
   el.innerHTML = "";
@@ -172,9 +207,7 @@ function drawLegend(el, c, key, defaultHidden) {
     if (ds.noLegend) return;
     const s = document.createElement("span");
     s.className = "legend-item";
-    const dot = document.createElement("span");
-    dot.className = "legend-dot"; dot.style.background = ds.legendColor || ds.borderColor;
-    s.append(dot, document.createTextNode(ds.label));
+    s.append(legendSample(ds), document.createTextNode(ds.label));
     const none = !ds.alwaysOn && !ds.data.some((p) => p && p.y != null);
     if (none) { s.classList.add("lt-legend-empty"); s.title = "No data in this range"; empty.add(i); c.setDatasetVisibility(i, false); }
     el.appendChild(s);
@@ -278,11 +311,12 @@ function pairNames(pair, rows) {
   const hasHs = rows.some((r) => r.hs != null || r.hsRaw != null);
   /* HS_2 is drawn only when the window has some: the upper stations send no depth to the archive today. */
   const hasHs2 = !!pair.hs2 && rows.some((r) => r.hs2 != null);
-  const gustDir = hasAny(rows, "mxDir") ? "mxDir" : "dir";
+  /* Only a sent gust direction counts; mxDir filled from the hour's direction is the same as "dir". */
+  const gustDir = rows.some((r) => r.mxDir != null && !r.mxDirFromAvg) ? "mxDir" : "dir";
   return { hsName, hasHs, hasHs2, hs2Name: hasHs2 ? STATION_NAMES[pair.hs2] || pair.hs2 : null, gustDir, hasRain: hasAny(rows, "h2o1"), hasRh: hasAny(rows, "rh"),
     rainName: STATION_NAMES[pair.precip || pair.primary] || pair.precip || pair.primary,
     rhName: pair.rh ? STATION_NAMES[pair.rh] || pair.rh : null,
-    hasTemp2: !!pair.temp2 && hasAny(rows, "tempAvg2"), hasHsAlt: !!pair.hsAlt && hasAny(rows, "hsAlt"), hasSw: !!pair.snowScale && hasAny(rows, "sw") };
+    hasTemp2: !!pair.temp2 && hasAny(rows, "tempAvg2"), hasTempUp: !!pair.hs2 && hasAny(rows, "tempUp"), hasHsAlt: !!pair.hsAlt && hasAny(rows, "hsAlt"), hasSw: !!pair.snowScale && hasAny(rows, "sw") };
 }
 const rhSet = (rows, n, axis, extra = {}) => !n.hasRh ? [] : [line(n.rhName ? `RH ${n.rhName} (%)` : SERIES.rh.label, SERIES.rh.color, pts(rows, "rh"), axis, { borderWidth: 1.2, ...extra })];
 const noHsText = (n) => `${n.hsName} sends no snow depth, so there is no HS for this pair.`;
@@ -318,7 +352,7 @@ const windSets = (rows, n, axis) => [
 const LINE_FINE = 1.3;
 const soft = (ds) => ({ ...ds, borderWidth: 1.1, borderColor: alpha(ds.borderColor, 0.6), arrowColor: ds.borderColor, legendColor: ds.legendColor || ds.borderColor });
 /* The pair's extra sources, labelled with their station. */
-const temp2Set = (rows, pair, n, axis) => !n.hasTemp2 ? [] : [line(`Avg temp ${STATION_NAMES[pair.temp2] || pair.temp2} (°C)`, SERIES.tempAvg2.color, pts(rows, "tempAvg2"), axis, { borderWidth: LINE_FINE, borderDash: [6, 3] })];
+const temp2Set = (rows, pair, n, axis) => !n.hasTemp2 ? [] : [line(`Avg temp ${STATION_NAMES[pair.temp2] || pair.temp2} (°C)`, SERIES.tempAvg2.color, pts(rows, "tempAvg2"), axis, { borderWidth: 1.6, borderDash: [6, 3] })];
 const hsAltSet = (rows, pair, n) => !n.hasHsAlt ? [] : [line(`HS ${STATION_NAMES[pair.hsAlt] || pair.hsAlt} (cm)`, SERIES.hsAlt.color, pts(rows, "hsAlt"), "ySnow", { borderWidth: 1.6, borderDash: [4, 3] })];
 const swSet = (rows, n, axis) => !n.hasSw ? [] : [line(`Snow scale ${n.hsName} SWE (mm)`, SERIES.sw.color, pts(rows, "sw"), axis, { borderWidth: 2, spanGaps: 3 * HOUR_MS })];
 const maxOf = (rows, keys) => rows.reduce((m, r) => keys.reduce((mm, k) => (r[k] != null && r[k] > mm ? r[k] : mm), m), -Infinity);
@@ -411,15 +445,30 @@ function timeGraph(host, data, pair, ctx, { title, table }) {
     drawPanels(host, rows, data, pair, n, ctx, { title: fullTitle, sub: seasonSub(n, res, view), legendKey: "lt-panels", size: table ? "panel-short" : "panel" });
     if (table) tableSlot = layout(host, null, null, [{ kind: "table" }], true)[0];
   }
-  if (tableSlot) renderTable(tableSlot.host, data.rows, mainColumns(n), data.resolution);
+  if (tableSlot) renderTable(tableSlot.host, data.rows, mainColumns(n), data.resolution, undefined, columnLabels(pair));
 }
 const HS_COLUMNS = ["hs", "hsRaw", "hs2", "dHs1", "dHs24", "hnFiltered", "hn24Filtered"];
 const MAIN_COLUMNS = [
-  "tempLow", "tempHigh", "tempAvg", "tempAvg2", "rh", "wspd", "dir", "mxSpd", "mxDir",
+  "tempAvg", "tempUp", "tempAvg2", "rh", "wspd", "dir", "mxSpd", "mxDir",
   "hs", "hsRaw", "hs2", "hsAlt", "dHs24", "hnFiltered", "hn24Filtered", "h2o1", "h2o24", "h2oTotal", "sw"
 ];
 /* Columns the pair has: optional sources only when the window has them. */
-const OPTIONAL = { hs2: "hasHs2", tempAvg2: "hasTemp2", hsAlt: "hasHsAlt", sw: "hasSw" };
+const OPTIONAL = { hs2: "hasHs2", tempUp: "hasTempUp", tempAvg2: "hasTemp2", hsAlt: "hasHsAlt", sw: "hasSw" };
+/* Table temperatures by station (Ben, 20 Dec 2026): temp low = the low station, temp high = the high
+   (HS_2) station, temp valley = the valley-bottom station (Vermillion; Boulder is one itself). */
+export function columnLabels(pair) {
+  const nm = (id) => STATION_NAMES[id] || id;
+  return {
+    tempAvg: pair.valley ? `Temp valley · ${nm(pair.primary)}` : `Temp low stn · ${nm(pair.primary)}`,
+    ...(pair.hs2 ? { tempUp: `Temp high stn · ${nm(pair.hs2)}` } : {}),
+    ...(pair.temp2 ? { tempAvg2: `Temp valley · ${nm(pair.temp2)}` } : {}),
+    ...(pair.hsAlt ? { hsAlt: `HS · ${nm(pair.hsAlt)}` } : {}),
+    hs: `HS · ${nm(pair.primary)}`,
+    ...(pair.hs2 ? { hs2: `HS_2 · ${nm(pair.hs2)}` } : {}),
+    ...(pair.precip ? { h2o1: `H2O 1 h · ${nm(pair.precip)}`, h2o24: `H2O 24 h · ${nm(pair.precip)}` } : {}),
+    ...(pair.rh ? { rh: `RH · ${nm(pair.rh)}` } : {})
+  };
+}
 const mainColumns = (n) => MAIN_COLUMNS.filter((k) => (!OPTIONAL[k] || n[OPTIONAL[k]]) && (n.hasHs || !HS_COLUMNS.includes(k)));
 export const CSV_COLUMNS = MAIN_COLUMNS;
 
@@ -450,8 +499,8 @@ export function renderPrecipFocus(host, data, pair, ctx = {}) {
     drawPanels(host, rows, data, pair, n, ctx, { title, sub, legendKey: "lt-precip-panels", wind: false, size: "panel-short" });
   }
   const [t] = layout(host, null, null, [{ kind: "table" }], true);
-  renderTable(t.host, data.rows, ["tempAvg", "tempLow", "hs", "hsRaw", "dHs1", "dHs24", ...(n.hasHs2 ? ["hs2"] : []), "hnFiltered", "hn24Filtered", "h2o1", "h2o24", "h2oTotal", ...(n.hasSw ? ["sw"] : [])]
-    .filter((k) => (data.resolution === 1 || !["hsRaw", "dHs1", "h2oTotal"].includes(k)) && (n.hasHs || !HS_COLUMNS.includes(k))), data.resolution);
+  renderTable(t.host, data.rows, ["tempAvg", ...(n.hasTempUp ? ["tempUp"] : []), ...(n.hasTemp2 ? ["tempAvg2"] : []), "hs", "hsRaw", ...(n.hasHsAlt ? ["hsAlt"] : []), "dHs1", "dHs24", ...(n.hasHs2 ? ["hs2"] : []), "hnFiltered", "hn24Filtered", "h2o1", "h2o24", "h2oTotal", ...(n.hasSw ? ["sw"] : [])]
+    .filter((k) => (data.resolution === 1 || !["hsRaw", "dHs1", "h2oTotal"].includes(k)) && (n.hasHs || !HS_COLUMNS.includes(k))), data.resolution, undefined, columnLabels(pair));
 }
 
 /* ---- Wind Rose ----
@@ -482,7 +531,7 @@ export function renderWindRose(host, data, pair, ctx = {}) {
     ySpeed: { title: "km/h", accent: "wind", opts: { beginAtZero: true } },
     yDir: { title: "direction °", secondary: true, step: 90, opts: { min: 0, max: 360 } }
   }, "lt-wind-rose", ["Avg direction (°)", "Max direction (°)"], ctx, bounds(data));
-  renderTable(t.host, hourly, ["wspd", "dir", "mxSpd", ...(n.gustDir === "mxDir" ? ["mxDir"] : [])], data.resolution);
+  renderTable(t.host, hourly, ["wspd", "dir", "mxSpd", "mxDir"], data.resolution);
 }
 
 /* ---- Historic tabs ---- */

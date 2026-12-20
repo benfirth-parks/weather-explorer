@@ -6,7 +6,8 @@ export const COLUMNS = {
   tempLow:      { label: "Temp low",   unit: "°C" },
   tempHigh:     { label: "Temp high",  unit: "°C" },
   tempAvg:      { label: "Temp avg",   unit: "°C" },
-  tempAvg2:     { label: "Temp avg 2", unit: "°C" },
+  tempAvg2:     { label: "Temp valley", unit: "°C", color: "tempAvg2" },
+  tempUp:       { label: "Temp high stn", unit: "°C" },
   rh:           { label: "RH",         unit: "%" },
   wspd:         { label: "Wspd",       unit: "km/h" },
   dir:          { label: "Dir",        unit: "°", color: "wspd" },
@@ -31,9 +32,9 @@ const fmt = (v) => (v == null ? "" : Number.isInteger(v) ? String(v) : v.toFixed
 const PAGE_ROWS = 500;
 
 /* CSV of the rows (oldest first), times on the site clock. */
-export function toCsv(rows, keys, resolution = 1) {
+export function toCsv(rows, keys, resolution = 1, labels = {}) {
   const daily = resolution >= 24;
-  const head = [daily ? "day_mt" : "time_mt", ...keys.map((k) => `${COLUMNS[k].label} (${COLUMNS[k].unit})`)];
+  const head = [daily ? "day_mt" : "time_mt", ...keys.map((k) => `${labels[k] || COLUMNS[k].label} (${COLUMNS[k].unit})`)];
   const q = (v) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
   const lines = [head.map(q).join(",")];
   for (const r of rows) {
@@ -44,7 +45,8 @@ export function toCsv(rows, keys, resolution = 1) {
 }
 
 /* Shows the newest PAGE_ROWS rows; "Show all" adds the rest (a year of hours is ~8,800 rows). */
-export function renderTable(host, rows, keys, resolution = 1, limit = PAGE_ROWS) {
+/* labels: per-key header text in place of COLUMNS[k].label (station names). */
+export function renderTable(host, rows, keys, resolution = 1, limit = PAGE_ROWS, labels = {}) {
   const daily = resolution >= 24;
   host.innerHTML = "";
   const wrap = document.createElement("div");
@@ -57,7 +59,7 @@ export function renderTable(host, rows, keys, resolution = 1, limit = PAGE_ROWS)
     const c = COLUMNS[k];
     const th = document.createElement("th");
     th.innerHTML = "";
-    th.append(document.createTextNode(c.label), document.createElement("br"));
+    th.append(document.createTextNode(labels[k] || c.label), document.createElement("br"));
     const u = document.createElement("span"); u.className = "lt-unit"; u.textContent = c.unit; th.appendChild(u);
     head.appendChild(th);
     return c.plain ? null : (SERIES[c.color || k]?.color || null);
@@ -89,12 +91,14 @@ export function renderTable(host, rows, keys, resolution = 1, limit = PAGE_ROWS)
   note.textContent = daily
     ? `${rows.length} days (daily means; HN and H2O are daily sums), newest first. Zoom to a year or less for hourly rows.`
     : `${rows.length} hours, newest first. Rows in grey italics have no valid HS (HS error).`;
+  const mxNote = keys.includes("mxDir") && rows.some((r) => r.mxDirFromAvg) ? " Mx dir is the direction recorded in the hour of the maximum gust: these stations send no separate gust direction." : "";
+  note.textContent += mxNote;
   host.append(note, wrap);
   if (stop > 0) {
     const more = document.createElement("button");
     more.type = "button"; more.className = "btn btn-ghost lt-more";
     more.textContent = `Show all ${rows.length.toLocaleString("en-CA")} rows (newest ${limit} shown)`;
-    more.addEventListener("click", () => renderTable(host, rows, keys, resolution, Infinity));
+    more.addEventListener("click", () => renderTable(host, rows, keys, resolution, Infinity, labels));
     host.appendChild(more);
   }
 }

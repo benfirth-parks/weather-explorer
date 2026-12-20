@@ -188,3 +188,20 @@ test("pairs: Bow precip from AB Env, Simpson precip and second temp from Vermill
   assert.equal(p["sunshine-lookout"].rh, "fts-lookout");
   assert.ok(pairStations(p["bow-vulture"]).includes("fts-bowprecip"));
 });
+
+test("feedback 20 Dec (2nd): high-station temp, Mx dir from the max-gust hour", async () => {
+  const { smoothRows } = await import("../long-term/assets/lt-qc.js");
+  const prim = [0, 1, 2].map((h) => rec(h, { airTempAvg: -3, windSpeedAvg: 10, windSpeedGust: [20, 45, 30][h], windDirAvg: [90, 250, 180][h] }));
+  const up = [0, 1, 2].map((h) => rec(h, { airTempAvg: -9 - h }));
+  const rows = buildPairRows(prim, up, T0, T0 + 3 * HOUR_MS);
+  assert.deepEqual(rows.map((r) => r.tempUp), [-9, -10, -11]);
+  assert.deepEqual(rows.map((r) => r.mxDir), [90, 250, 180]);
+  assert.ok(rows.every((r) => r.mxDirFromAvg));
+  const [day] = smoothRows(rows, 24);
+  assert.equal(day.mxSpd, 45);
+  assert.equal(day.mxDir, 250);
+  assert.ok(day.mxDirFromAvg);
+  const sent = buildPairRows([rec(0, { windSpeedGust: 30, windDirAvg: 10, windDirPeak: 300 })], [], T0, T0 + HOUR_MS);
+  assert.equal(sent[0].mxDir, 300);
+  assert.ok(!sent[0].mxDirFromAvg);
+});
