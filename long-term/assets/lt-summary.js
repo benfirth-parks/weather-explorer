@@ -102,11 +102,14 @@ export function renderAvailability(data, pair) {
     ...(pair.hs2 ? [["HS_2", pct((r) => r.hs2 != null)]] : []),
     ["Temperature", pct((r) => r.tempAvg != null)],
     ["Temp high/low", pct((r) => r.tempHigh != null && !r.tHlFromAvg)],
-    ["RH", pct((r) => r.rh != null)],
+    [pair.rh ? `RH (${STATION_NAMES[pair.rh] || pair.rh})` : "RH", pct((r) => r.rh != null)],
     ["Wind", pct((r) => r.wspd != null)],
     ["Wind direction", pct((r) => r.dir != null)],
     ["Gust direction", pct((r) => r.mxDir != null)],
-    ["Precipitation", pct((r) => r.h2o1 != null)]
+    [pair.precip ? `Precipitation (${STATION_NAMES[pair.precip] || pair.precip})` : "Precipitation", pct((r) => r.h2o1 != null)],
+    ...(pair.temp2 ? [[`Temp ${STATION_NAMES[pair.temp2] || pair.temp2}`, pct((r) => r.tempAvg2 != null)]] : []),
+    ...(pair.hsAlt ? [[`HS ${STATION_NAMES[pair.hsAlt] || pair.hsAlt}`, pct((r) => r.hsAlt != null)]] : []),
+    ...(pair.snowScale ? [["Snow scale", pct((r) => r.sw != null)]] : [])
   ];
   const box = el("div", "lt-avail");
   box.appendChild(el("span", "lt-avail-label", "Data in this range"));

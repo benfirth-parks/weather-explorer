@@ -4,7 +4,7 @@
    Time graphs come in two views (audit, 20 Dec 2026): "panels" (default) splits the series into
    snow, temperature and RH, wind, and precipitation graphs on one shared time axis, with the hover
    synced across them; "pbi" is the Power BI combined graph, with its fixed axes and line styles. */
-import { SERIES, AXIS_GOLD, STATION_COLOURS, STATION_NAMES, WIND_REFERENCE, SEASON_PALETTE } from "./lt-colours.js";
+import { SERIES, SNOW_AXIS, STATION_COLOURS, STATION_NAMES, WIND_REFERENCE, SEASON_PALETTE } from "./lt-colours.js";
 import { WIND_REFERENCES, resolutionFor, smoothRows, seasonStartMs, seasonOf, HOUR_MS } from "./lt-qc.js";
 import { renderTable } from "./lt-table.js";
 
@@ -20,6 +20,13 @@ function themeColours() {
   return { text: v("--color-text-muted", "#5c6a70"), grid: v("--color-divider", "#d5d8da"), strong: v("--color-text", "#1a2226"),
     surface: v("--color-surface", "#f8f9f9"), faint: v("--color-text-faint", "#8b9aa1") };
 }
+const isDark = () => {
+  const t = document.documentElement.dataset.theme;
+  return t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+};
+const shade = (pair) => (isDark() ? pair.dark : pair.light);
+/* Axis accents: "snow" for the HS (cm) axis, "wind" for the km/h axis that carries the wind class lines. */
+const ACCENTS = { snow: SNOW_AXIS, wind: WIND_REFERENCE };
 function timeUnit(spanMs) {
   const d = spanMs / 86_400_000;
   return d <= 2 ? "hour" : d <= 45 ? "day" : d <= 200 ? "week" : "month";
@@ -225,7 +232,7 @@ function syncGroup() {
   };
 }
 
-/* A time graph. scales: { id: { title, gold, secondary, hidden, step, opts } }. */
+/* A time graph. scales: { id: { title, accent, secondary, hidden, step, opts } }. */
 function timeChart(slot, rows, datasets, scales, legendKey, defaultHidden, ctx, bounds, sync) {
   const c = themeColours();
   const span = (bounds?.to ?? rows[rows.length - 1]?.t ?? 0) - (bounds?.from ?? rows[0]?.t ?? 0);
@@ -235,7 +242,7 @@ function timeChart(slot, rows, datasets, scales, legendKey, defaultHidden, ctx, 
   });
   const built = {};
   for (const [id, s] of Object.entries(scales)) {
-    built[id] = s.hidden ? { display: false, ...s.opts } : axis(s.title, s.gold ? AXIS_GOLD : c.text, { ...(s.secondary ? { grid: { drawOnChartArea: false } } : {}), ...s.opts });
+    built[id] = s.hidden ? { display: false, ...s.opts } : axis(s.title, s.accent ? shade(ACCENTS[s.accent]) : c.text, { ...(s.secondary ? { grid: { drawOnChartArea: false } } : {}), ...s.opts });
     if (s.step) built[id].ticks.stepSize = s.step;
   }
   const chart = new Chart(slot.canvas, {
@@ -272,8 +279,12 @@ function pairNames(pair, rows) {
   /* HS_2 is drawn only when the window has some: the upper stations send no depth to the archive today. */
   const hasHs2 = !!pair.hs2 && rows.some((r) => r.hs2 != null);
   const gustDir = hasAny(rows, "mxDir") ? "mxDir" : "dir";
-  return { hsName, hasHs, hasHs2, hs2Name: hasHs2 ? STATION_NAMES[pair.hs2] || pair.hs2 : null, gustDir, hasRain: hasAny(rows, "h2o1"), hasRh: hasAny(rows, "rh") };
+  return { hsName, hasHs, hasHs2, hs2Name: hasHs2 ? STATION_NAMES[pair.hs2] || pair.hs2 : null, gustDir, hasRain: hasAny(rows, "h2o1"), hasRh: hasAny(rows, "rh"),
+    rainName: STATION_NAMES[pair.precip || pair.primary] || pair.precip || pair.primary,
+    rhName: pair.rh ? STATION_NAMES[pair.rh] || pair.rh : null,
+    hasTemp2: !!pair.temp2 && hasAny(rows, "tempAvg2"), hasHsAlt: !!pair.hsAlt && hasAny(rows, "hsAlt"), hasSw: !!pair.snowScale && hasAny(rows, "sw") };
 }
+const rhSet = (rows, n, axis, extra = {}) => !n.hasRh ? [] : [line(n.rhName ? `RH ${n.rhName} (%)` : SERIES.rh.label, SERIES.rh.color, pts(rows, "rh"), axis, { borderWidth: 1.2, ...extra })];
 const noHsText = (n) => `${n.hsName} sends no snow depth, so there is no HS for this pair.`;
 
 /* ---- Series sets ---- */
@@ -296,12 +307,20 @@ const h2o24Set = (rows, axis) => line(SERIES.h2o24.label, SERIES.h2o24.color, ro
   { borderDash: [2, 3], borderWidth: 2, spanGaps: true, pointRadius: 3, pointStyle: "rectRot" });
 const errorSet = (rows, n) => !n.hasHs ? [] : [line(SERIES.errorHs.label, SERIES.errorHs.color, rows.map((r) => ({ x: r.t, y: r.errorHs ? 1 : null })), "yFlag",
   { showLine: false, pointRadius: 2, pointStyle: "rect", noTooltip: true })];
-const refSets = (rows, axis) => WIND_REFERENCES.map((v) => line(`${v} km/h reference`, WIND_REFERENCE, rows.map((x) => ({ x: x.t, y: v })), axis,
-  { borderWidth: 1, borderDash: [6, 4], noTooltip: true, alwaysOn: true }));
+const refSets = (rows, axis) => WIND_REFERENCES.map((v) => line(`${v} km/h reference`, shade(WIND_REFERENCE), rows.map((x) => ({ x: x.t, y: v })), axis,
+  { borderWidth: 1.2, borderDash: [6, 4], noTooltip: true, alwaysOn: true }));
 const windSets = (rows, n, axis) => [
-  line(SERIES.wspd.label, SERIES.wspd.color, windPts(rows, "wspd", "dir"), axis),
-  line(SERIES.mxSpd.label, SERIES.mxSpd.color, windPts(rows, "mxSpd", n.gustDir), axis)
+  line(SERIES.wspd.label, SERIES.wspd.color, windPts(rows, "wspd", "dir"), axis, { borderWidth: LINE_FINE }),
+  line(SERIES.mxSpd.label, SERIES.mxSpd.color, windPts(rows, "mxSpd", n.gustDir), axis, { borderWidth: LINE_FINE })
 ];
+/* Ben's feedback (20 Dec 2026): wind and temperature lines finer, and see-through on the combined
+   (Power BI) graph, so the precipitation lines show through. Arrows and legend keep the full colour. */
+const LINE_FINE = 1.3;
+const soft = (ds) => ({ ...ds, borderWidth: 1.1, borderColor: alpha(ds.borderColor, 0.6), arrowColor: ds.borderColor, legendColor: ds.legendColor || ds.borderColor });
+/* The pair's extra sources, labelled with their station. */
+const temp2Set = (rows, pair, n, axis) => !n.hasTemp2 ? [] : [line(`Avg temp ${STATION_NAMES[pair.temp2] || pair.temp2} (°C)`, SERIES.tempAvg2.color, pts(rows, "tempAvg2"), axis, { borderWidth: LINE_FINE, borderDash: [6, 3] })];
+const hsAltSet = (rows, pair, n) => !n.hasHsAlt ? [] : [line(`HS ${STATION_NAMES[pair.hsAlt] || pair.hsAlt} (cm)`, SERIES.hsAlt.color, pts(rows, "hsAlt"), "ySnow", { borderWidth: 1.6, borderDash: [4, 3] })];
+const swSet = (rows, n, axis) => !n.hasSw ? [] : [line(`Snow scale ${n.hsName} SWE (mm)`, SERIES.sw.color, pts(rows, "sw"), axis, { borderWidth: 2, spanGaps: 3 * HOUR_MS })];
 const maxOf = (rows, keys) => rows.reduce((m, r) => keys.reduce((mm, k) => (r[k] != null && r[k] > mm ? r[k] : mm), m), -Infinity);
 
 /* Power BI view: everything on one graph, cm on the gold primary axis fixed at -15..290, the rest on
@@ -309,22 +328,24 @@ const maxOf = (rows, keys) => rows.reduce((m, r) => keys.reduce((mm, k) => (r[k]
 function pbiDatasets(rows, pair, n) {
   return [
     ...hsSets(rows, pair, n, true),
+    ...hsAltSet(rows, pair, n),
     ...snowSets(rows, n),
-    S("tempHigh", rows, "yOther"),
-    S("tempLow", rows, "yOther"),
-    ...windSets(rows, n, "yOther"),
-    ...(n.hasRh ? [S("rh", rows, "yOther", { borderWidth: 1.2 })] : []),
+    soft(S("tempHigh", rows, "yOther")),
+    soft(S("tempLow", rows, "yOther")),
+    ...temp2Set(rows, pair, n, "yOther").map(soft),
+    ...windSets(rows, n, "yOther").map(soft),
+    ...rhSet(rows, n, "yOther"),
     ...refSets(rows, "yOther"),
-    h2o1Set(rows, "yOther"),
+    { ...h2o1Set(rows, "yOther"), borderWidth: 2 },
     h2o24Set(rows, "yOther"),
     ...errorSet(rows, n)
   ];
 }
 function pbiScales(rows) {
-  const top = Math.max(290, Math.ceil(maxOf(rows, ["hs", "hs2"]) + 10));
+  const top = Math.max(290, Math.ceil(maxOf(rows, ["hs", "hs2", "hsAlt"]) + 10));
   const top2 = Math.max(100, Math.ceil(maxOf(rows, ["mxSpd", "wspd", "h2o24"]) + 5));
   return {
-    ySnow: { title: "cm", gold: true, opts: { min: -15, max: top } },
+    ySnow: { title: "cm", accent: "snow", opts: { min: -15, max: top } },
     yOther: { title: "°C · km/h · % · mm", secondary: true, opts: { min: -40, max: top2 } },
     yFlag: { hidden: true, opts: { min: 0, max: 1.04 } }
   };
@@ -336,25 +357,27 @@ function drawPanels(host, rows, data, pair, n, ctx, opts) {
   const plan = [];
   if (n.hasHs) {
     parts.push({ kind: "chart", title: "Snow", sub: "HS, 24 h change and filtered new snow (cm); grey marks along the top are hours with no valid HS", size: opts.size || "panel" });
-    plan.push(["snow", [...hsSets(rows, pair, n, true), ...snowSets(rows, n), ...errorSet(rows, n)],
-      { ySnow: { title: "cm", opts: { suggestedMin: 0 } }, yFlag: { hidden: true, opts: { min: 0, max: 1.04 } } }, [SERIES.hn24Filtered.label]]);
+    plan.push(["snow", [...hsSets(rows, pair, n, true), ...hsAltSet(rows, pair, n), ...snowSets(rows, n), ...errorSet(rows, n)],
+      { ySnow: { title: "cm", accent: "snow", opts: { suggestedMin: 0 } }, yFlag: { hidden: true, opts: { min: 0, max: 1.04 } } }, [SERIES.hn24Filtered.label]]);
   }
   if (opts.temp !== false) {
-    parts.push({ kind: "chart", title: "Temperature and humidity", sub: "Hourly high and low (°C), mean, and relative humidity (%)", size: opts.size || "panel" });
-    plan.push(["temp", [S("tempHigh", rows, "yT"), S("tempLow", rows, "yT"), S("tempAvg", rows, "yT", { borderWidth: 1, borderDash: [3, 3] }),
+    parts.push({ kind: "chart", title: "Temperature and humidity", sub: `Hourly high and low (°C), mean${n.hasTemp2 ? `, ${STATION_NAMES[pair.temp2] || pair.temp2} mean` : ""}, and relative humidity (%)${n.rhName ? ` from ${n.rhName}` : ""}`, size: opts.size || "panel" });
+    plan.push(["temp", [S("tempHigh", rows, "yT", { borderWidth: LINE_FINE }), S("tempLow", rows, "yT", { borderWidth: LINE_FINE }), S("tempAvg", rows, "yT", { borderWidth: 1, borderDash: [3, 3] }),
+      ...temp2Set(rows, pair, n, "yT"),
       line("0 °C", "#8A8F94", rows.map((r) => ({ x: r.t, y: 0 })), "yT", { borderWidth: 1, noTooltip: true, noLegend: true }),
-      ...(n.hasRh ? [S("rh", rows, "yRh", { borderWidth: 1.2 })] : [])],
+      ...rhSet(rows, n, "yRh")],
       { yT: { title: "°C" }, yRh: { title: "RH %", secondary: true, opts: { min: 0, max: 100 } } }, [SERIES.tempAvg.label]]);
   }
   if (opts.wind !== false) {
     parts.push({ kind: "chart", title: "Wind", sub: `Average and maximum wind (km/h) with 25, 40 and 60 km/h reference lines; arrows point the way the wind blows${n.gustDir === "dir" ? " (gust arrows use the average direction: no gust direction is sent)" : ""}`, size: opts.size || "panel" });
-    plan.push(["wind", [...windSets(rows, n, "yW"), ...refSets(rows, "yW")], { yW: { title: "km/h", gold: true, opts: { beginAtZero: true } } }, []]);
+    plan.push(["wind", [...windSets(rows, n, "yW"), ...refSets(rows, "yW")], { yW: { title: "km/h", accent: "wind", opts: { beginAtZero: true } } }, []]);
   }
-  if (n.hasRain) {
-    parts.push({ kind: "chart", title: "Precipitation", sub: "H2O 1 h (step) and the 24 h total to 06:00 (mm)", size: opts.size || "panel" });
-    plan.push(["rain", [h2o1Set(rows, "yP"), h2o24Set(rows, "yP")], { yP: { title: "mm", opts: { beginAtZero: true } } }, []]);
+  if (n.hasRain || n.hasSw) {
+    parts.push({ kind: "chart", title: "Precipitation", sub: `H2O 1 h (step) and the 24 h total to 06:00 (mm) from the ${n.rainName} gauge${n.hasSw ? `; ${n.hsName} snow scale water equivalent (mm, its own axis)` : ""}`, size: opts.size || "panel" });
+    plan.push(["rain", [h2o1Set(rows, "yP"), h2o24Set(rows, "yP"), ...swSet(rows, n, "ySw")],
+      { yP: { title: "mm", opts: { beginAtZero: true } }, ...(n.hasSw ? { ySw: { title: "snow scale mm", secondary: true, opts: { beginAtZero: true } } } : {}) }, []]);
   } else {
-    parts.push({ kind: "note", title: "Precipitation", text: `No precipitation gauge reports for ${n.hsName} in this range.` });
+    parts.push({ kind: "note", title: "Precipitation", text: `No precipitation gauge reports for ${n.rainName} in this range.` });
     plan.push(null);
   }
   if (!n.hasHs) { parts.unshift({ kind: "note", title: "Snow", text: noHsText(n) }); plan.unshift(null); }
@@ -369,7 +392,7 @@ function drawPanels(host, rows, data, pair, n, ctx, opts) {
 }
 
 const bounds = (data) => ({ from: data.from, to: data.to });
-const seasonSub = (n, res, view) => `${view === "pbi" ? "Temperatures, wind, RH, HS and 24 h change, H2O 1 h and 24 h totals, filtered new snow" : "Snow, temperature, wind and precipitation on one time axis"} · ${resText(res)}${n.hasHs ? ` · HS from ${n.hsName}` : ""}${n.hs2Name ? `, HS_2 from ${n.hs2Name}` : ""}. ${HINT}`;
+const seasonSub = (n, res, view) => `${view === "pbi" ? "Temperatures, wind, RH, HS and 24 h change, H2O 1 h and 24 h totals, filtered new snow" : "Snow, temperature, wind and precipitation on one time axis"} · ${resText(res)}${n.hasHs ? ` · HS from ${n.hsName}` : ""}${n.hs2Name ? `, HS_2 from ${n.hs2Name}` : ""}${n.rainName !== n.hsName ? ` · precip from ${n.rainName}` : ""}. ${HINT}`;
 
 /* Season TimeGraph, Hx TimeGraph (and the graphs on the DataTable tabs). */
 function timeGraph(host, data, pair, ctx, { title, table }) {
@@ -388,13 +411,16 @@ function timeGraph(host, data, pair, ctx, { title, table }) {
     drawPanels(host, rows, data, pair, n, ctx, { title: fullTitle, sub: seasonSub(n, res, view), legendKey: "lt-panels", size: table ? "panel-short" : "panel" });
     if (table) tableSlot = layout(host, null, null, [{ kind: "table" }], true)[0];
   }
-  if (tableSlot) renderTable(tableSlot.host, data.rows, MAIN_COLUMNS.filter((k) => (k !== "hs2" || n.hasHs2) && (n.hasHs || !HS_COLUMNS.includes(k))), data.resolution);
+  if (tableSlot) renderTable(tableSlot.host, data.rows, mainColumns(n), data.resolution);
 }
 const HS_COLUMNS = ["hs", "hsRaw", "hs2", "dHs1", "dHs24", "hnFiltered", "hn24Filtered"];
 const MAIN_COLUMNS = [
-  "tempLow", "tempHigh", "tempAvg", "rh", "wspd", "dir", "mxSpd", "mxDir",
-  "hs", "hsRaw", "hs2", "dHs24", "hnFiltered", "hn24Filtered", "h2o1", "h2o24", "h2oTotal"
+  "tempLow", "tempHigh", "tempAvg", "tempAvg2", "rh", "wspd", "dir", "mxSpd", "mxDir",
+  "hs", "hsRaw", "hs2", "hsAlt", "dHs24", "hnFiltered", "hn24Filtered", "h2o1", "h2o24", "h2oTotal", "sw"
 ];
+/* Columns the pair has: optional sources only when the window has them. */
+const OPTIONAL = { hs2: "hasHs2", tempAvg2: "hasTemp2", hsAlt: "hasHsAlt", sw: "hasSw" };
+const mainColumns = (n) => MAIN_COLUMNS.filter((k) => (!OPTIONAL[k] || n[OPTIONAL[k]]) && (n.hasHs || !HS_COLUMNS.includes(k)));
 export const CSV_COLUMNS = MAIN_COLUMNS;
 
 export function renderSeasonTimeGraph(host, data, pair, ctx = {}) {
@@ -414,8 +440,9 @@ export function renderPrecipFocus(host, data, pair, ctx = {}) {
     const [g] = layout(host, title, sub, [{ kind: "chart", size: "short" }]);
     const datasets = [
       ...hsSets(rows, pair, n, true), ...snowSets(rows, n),
-      S("tempAvg", rows, "yOther"), S("tempLow", rows, "yOther"),
-      h2o1Set(rows, "yOther"), h2o24Set(rows, "yOther"), ...errorSet(rows, n)
+      ...hsAltSet(rows, pair, n),
+      soft(S("tempAvg", rows, "yOther")), soft(S("tempLow", rows, "yOther")),
+      { ...h2o1Set(rows, "yOther"), borderWidth: 2 }, h2o24Set(rows, "yOther"), ...errorSet(rows, n)
     ];
     const sc = pbiScales(rows);
     timeChart(g, rows, datasets, sc, "lt-precip-focus", [SERIES.tempLow.label], ctx, bounds(data));
@@ -423,7 +450,7 @@ export function renderPrecipFocus(host, data, pair, ctx = {}) {
     drawPanels(host, rows, data, pair, n, ctx, { title, sub, legendKey: "lt-precip-panels", wind: false, size: "panel-short" });
   }
   const [t] = layout(host, null, null, [{ kind: "table" }], true);
-  renderTable(t.host, data.rows, ["tempAvg", "tempLow", "hs", "hsRaw", "dHs1", "dHs24", ...(n.hasHs2 ? ["hs2"] : []), "hnFiltered", "hn24Filtered", "h2o1", "h2o24", "h2oTotal"]
+  renderTable(t.host, data.rows, ["tempAvg", "tempLow", "hs", "hsRaw", "dHs1", "dHs24", ...(n.hasHs2 ? ["hs2"] : []), "hnFiltered", "hn24Filtered", "h2o1", "h2o24", "h2oTotal", ...(n.hasSw ? ["sw"] : [])]
     .filter((k) => (data.resolution === 1 || !["hsRaw", "dHs1", "h2oTotal"].includes(k)) && (n.hasHs || !HS_COLUMNS.includes(k))), data.resolution);
 }
 
@@ -452,7 +479,7 @@ export function renderWindRose(host, data, pair, ctx = {}) {
     ...(n.gustDir === "mxDir" ? [line("Max direction (°)", SERIES.mxSpd.color, pts(rows, "mxDir"), "yDir", { showLine: false, pointRadius: 1.6 })] : [])
   ];
   timeChart(g, rows, datasets, {
-    ySpeed: { title: "km/h", gold: true, opts: { beginAtZero: true } },
+    ySpeed: { title: "km/h", accent: "wind", opts: { beginAtZero: true } },
     yDir: { title: "direction °", secondary: true, step: 90, opts: { min: 0, max: 360 } }
   }, "lt-wind-rose", ["Avg direction (°)", "Max direction (°)"], ctx, bounds(data));
   renderTable(t.host, hourly, ["wspd", "dir", "mxSpd", ...(n.gustDir === "mxDir" ? ["mxDir"] : [])], data.resolution);

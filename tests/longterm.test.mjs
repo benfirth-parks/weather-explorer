@@ -160,3 +160,31 @@ test("smoothing: means, extremes, sums, vector-mean direction, calendar-day buck
   assert.equal(day[0].dir, 0);
   assert.equal(smoothRows(rows, 1), rows);
 });
+
+test("extra sources (feedback 20 Dec 2026): precip gauge, RH station, second temp, duplicate HS, snow scale", () => {
+  const primary = [0, 1, 2].map((h) => rec(h, { snowHeight: 50, airTempAvg: -5, relativeHumidity: 99, precipIncr: 7, newSnow: [120, 121, 9999][h] }));
+  const gauge = [0, 1, 2].map((h) => rec(h, { precipTotal: [100, 101.5, 103] [h] }));
+  const rh = [0, 1, 2].map((h) => rec(h, { relativeHumidity: 80 + h }));
+  const t2 = [0, 1, 2].map((h) => rec(h, { airTempAvg: 1 + h }));
+  const alt = [0, 1, 2].map((h) => rec(h, { snowHeight: [48, 49, 200][h] }));
+  const rows = buildPairRows(primary, [], T0, T0 + 3 * HOUR_MS, [], { precip: gauge, rh, temp2: t2, hsAlt: alt, snowScale: true });
+  assert.deepEqual(rows.map((r) => r.h2o1), [null, 1.5, 1.5]); // from the gauge station, not the primary's 7
+  assert.deepEqual(rows.map((r) => r.h2oTotal), [100, 101.5, 103]);
+  assert.deepEqual(rows.map((r) => r.rh), [80, 81, 82]);           // the RH station's, not the primary's 99
+  assert.deepEqual(rows.map((r) => r.tempAvg2), [1, 2, 3]);
+  assert.deepEqual(rows.map((r) => r.hsAlt), [48, 49, null]);      // spike rule as for HS_2
+  assert.deepEqual(rows.map((r) => r.sw), [120, 121, null]);       // out-of-range reading dropped
+  const plain = buildPairRows(primary, [], T0, T0 + 3 * HOUR_MS);
+  assert.equal(plain[1].h2o1, 7);
+  assert.equal(plain[1].rh, 99);
+  assert.ok(!("sw" in plain[1]) && !("tempAvg2" in plain[1]) && !("hsAlt" in plain[1]));
+});
+
+test("pairs: Bow precip from AB Env, Simpson precip and second temp from Vermillion, Sunshine RH from Lookout", () => {
+  const p = Object.fromEntries(PAIRS.map((x) => [x.id, x]));
+  assert.equal(p["bow-vulture"].precip, "fts-bowprecip");
+  assert.equal(p["simpson-vermillion"].precip, "fts-vermillion");
+  assert.equal(p["simpson-vermillion"].temp2, "fts-vermillion");
+  assert.equal(p["sunshine-lookout"].rh, "fts-lookout");
+  assert.ok(pairStations(p["bow-vulture"]).includes("fts-bowprecip"));
+});
