@@ -62,18 +62,18 @@ export const JMA_STATIONS = {
    area also has JMA model values (MSM 5 km, GSM beyond) for the past hours, via Open-Meteo, at the given
    elevation. Positions are approximate (the model grid is 5 km). */
 export const MODEL_POINTS = {
-  "jmamodel-asahidake": { name: "Asahidake Sugatami (model)", lat: 43.656, lon: 142.83, elevation: 1600, area: "Asahidake", group: 1 },
+  "jmamodel-asahidake": { name: "Asahidake Sugatami (model)", lat: 43.656, lon: 142.83, elevation: 1600, area: "Asahidake", group: 1, sharesCell: "jmamodel-asahidake-top" },
   "jmamodel-asahidake-top": { name: "Asahidake summit (model)", lat: 43.6636, lon: 142.8542, elevation: 2291, area: "Asahidake", group: 1 },
   "jmamodel-sandanyama": { name: "Sandanyama (model)", lat: 43.438, lon: 142.65, elevation: 1748, area: "Tokachidake", group: 2 },
   "jmamodel-furano": { name: "Furano ski area top (model)", lat: 43.322, lon: 142.335, elevation: 1200, area: "Furano", group: 3 },
   "jmamodel-annupuri": { name: "Niseko Annupuri summit (model)", lat: 42.8606, lon: 140.6567, elevation: 1308, area: "Niseko", group: 4 },
   "jmamodel-yotei": { name: "Mt Yotei summit (model)", lat: 42.8267, lon: 140.8114, elevation: 1898, area: "Yotei", group: 4 },
-  "jmamodel-yotei-mid": { name: "Mt Yotei 1200 m (model)", lat: 42.8267, lon: 140.8114, elevation: 1200, area: "Yotei", group: 4 },
+  "jmamodel-yotei-mid": { name: "Mt Yotei 1200 m (model)", lat: 42.8267, lon: 140.8114, elevation: 1200, area: "Yotei", group: 4, sharesCell: "jmamodel-yotei" },
   "jmamodel-happo": { name: "Happo-ike, Hakuba (model)", lat: 36.709, lon: 137.8, elevation: 2060, area: "Hakuba", group: 5 },
   "jmamodel-karamatsu": { name: "Karamatsu-dake, Hakuba (model)", lat: 36.725, lon: 137.755, elevation: 2696, area: "Hakuba", group: 5 },
   "jmamodel-tenguhara": { name: "Tsugaike Tenguhara (model)", lat: 36.787, lon: 137.818, elevation: 2200, area: "Hakuba", group: 5 },
   "jmamodel-myoko": { name: "Mt Myoko summit (model)", lat: 36.891, lon: 138.114, elevation: 2454, area: "Myoko", group: 6 },
-  "jmamodel-myoko-mid": { name: "Mt Myoko 1800 m (model)", lat: 36.891, lon: 138.114, elevation: 1800, area: "Myoko", group: 6 },
+  "jmamodel-myoko-mid": { name: "Mt Myoko 1800 m (model)", lat: 36.891, lon: 138.114, elevation: 1800, area: "Myoko", group: 6, sharesCell: "jmamodel-myoko" },
   "jmamodel-yokoteyama": { name: "Yokoteyama, Shiga Kogen (model)", lat: 36.664, lon: 138.524, elevation: 2307, area: "Shiga Kogen", group: 7 },
 };
 export const MODEL_PAST_DAYS_MAX = 92;
@@ -136,6 +136,14 @@ export function parsePointBlock(json, station = {}) {
     if (p10 !== null && station.precip !== false) rec.precipIncr = p10;
     const snow = good(o.snow);
     if (snow !== null && station.snow !== false) rec.snowHeight = snow;
+    /* JMA's own snowfall totals (cm), on the hour at snow-depth stations (audit, 20 Dec 2026). */
+    const s24 = good(o.snow24h);
+    if (s24 !== null && station.snow !== false) rec.jmaSnow24h = s24;
+    const s1 = good(o.snow1h);
+    if (s1 !== null && station.snow !== false) rec.jmaSnow1h = s1;
+    /* Sunshine (hours of bright sun in the last hour), on the hour where the station measures it. */
+    const sun = good(o.sun1h);
+    if (sun !== null && /0000$/.test(key)) rec.sun1h = sun;
     const wind = good(o.wind);
     if (wind !== null && station.wind !== false) {
       rec.windSpeedAvg = round1(wind * 3.6);
@@ -220,19 +228,48 @@ export function byMonth(id, records) {
 }
 
 /* ---- Model points ---- */
+/* Free-air levels used for the model points' wind (audit, 20 Dec 2026). The model's 10 m wind sits on its
+   smoothed 5 km terrain and runs far too light on the ridges (Karamatsu-dake 9 km/h at 10 m against 45-58 km/h
+   at 700 hPa), so a model point's wind is the free-air wind interpolated to its elevation between these
+   pressure levels, using their geopotential heights. Open-Meteo has no 750 hPa wind for this model. */
+export const WIND_LEVELS = [850, 800, 700];
 export function modelUrl(id, pastDays) {
   const p = MODEL_POINTS[id];
   if (!p) return null;
+  const lv = WIND_LEVELS.flatMap((l) => [`wind_speed_${l}hPa`, `wind_direction_${l}hPa`, `geopotential_height_${l}hPa`]);
   const q = new URLSearchParams({
     latitude: p.lat, longitude: p.lon, elevation: p.elevation,
-    hourly: "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m",
+    hourly: ["temperature_2m", "relative_humidity_2m", "precipitation", "snowfall", "wind_speed_10m", "wind_direction_10m", ...lv].join(","),
     models: "jma_seamless", past_days: Math.max(1, Math.min(MODEL_PAST_DAYS_MAX, pastDays)), forecast_days: 1,
     timezone: "UTC", wind_speed_unit: "kmh",
   });
   return `https://api.open-meteo.com/v1/forecast?${q}`;
 }
-/* Open-Meteo hourly JSON -> records up to `now`. Precipitation is the total for the hour ending at the time. */
-export function modelRecords(json, now = Date.now()) {
+/* Free-air wind at elevation z (m) from the pressure-level values at hour i: speed interpolated linearly in
+   height between the two levels around z (held at the end levels outside them), direction from the nearer
+   level. Returns {speed, dir, level} or null. */
+export function freeAirWind(h, i, z) {
+  const num = (a) => (Array.isArray(a) && a[i] !== null && a[i] !== undefined && Number.isFinite(Number(a[i])) ? Number(a[i]) : null);
+  const lv = WIND_LEVELS.map((l) => ({ l, z: num(h[`geopotential_height_${l}hPa`]), s: num(h[`wind_speed_${l}hPa`]), d: num(h[`wind_direction_${l}hPa`]) }))
+    .filter((v) => v.z !== null && v.s !== null).sort((a, b) => a.z - b.z);
+  if (!lv.length) return null;
+  if (z <= lv[0].z) return { speed: lv[0].s, dir: lv[0].d, level: lv[0].l };
+  const top = lv.at(-1);
+  if (z >= top.z) return { speed: top.s, dir: top.d, level: top.l };
+  for (let k = 0; k < lv.length - 1; k++) {
+    const a = lv[k], b = lv[k + 1];
+    if (z >= a.z && z <= b.z) {
+      const f = b.z === a.z ? 0 : (z - a.z) / (b.z - a.z);
+      const near = f < 0.5 ? a : b;
+      return { speed: Math.round((a.s + (b.s - a.s) * f) * 10) / 10, dir: near.d, level: near.l };
+    }
+  }
+  return null;
+}
+/* Open-Meteo hourly JSON -> records up to `now`. Precipitation is the total for the hour ending at the time.
+   windSpeedAvg / windDirAvg are the free-air wind at the point's elevation (see WIND_LEVELS); the 10 m wind is
+   kept as windSpeed10m. snowfallModel is the model's snowfall for the hour (cm). */
+export function modelRecords(json, now = Date.now(), elevation = null) {
   const h = json && json.hourly;
   if (!h || !Array.isArray(h.time)) return [];
   const num = (a, i) => (Array.isArray(a) && a[i] !== null && a[i] !== undefined && Number.isFinite(Number(a[i])) ? Number(a[i]) : null);
@@ -244,9 +281,16 @@ export function modelRecords(json, now = Date.now()) {
     const temp = num(h.temperature_2m, i); if (temp !== null) rec.airTempAvg = temp;
     const rh = num(h.relative_humidity_2m, i); if (rh !== null) rec.relativeHumidity = rh;
     const p = num(h.precipitation, i); if (p !== null) rec.precipIncr = p;
-    const w = num(h.wind_speed_10m, i); if (w !== null) rec.windSpeedAvg = w;
-    const d = num(h.wind_direction_10m, i); if (d !== null) rec.windDirAvg = d;
-    const g = num(h.wind_gusts_10m, i); if (g !== null) rec.windSpeedGust = g;
+    const sf = num(h.snowfall, i); if (sf !== null) rec.snowfallModel = sf;
+    const w10 = num(h.wind_speed_10m, i); if (w10 !== null) rec.windSpeed10m = w10;
+    const fa = Number.isFinite(elevation) ? freeAirWind(h, i, elevation) : null;
+    if (fa) {
+      rec.windSpeedAvg = fa.speed; rec.windLevel = fa.level;
+      if (fa.dir !== null) rec.windDirAvg = fa.dir;
+    } else {
+      if (w10 !== null) rec.windSpeedAvg = w10;
+      const d = num(h.wind_direction_10m, i); if (d !== null) rec.windDirAvg = d;
+    }
     if (Object.keys(rec).length > 1) out.push(rec);
   });
   return out;
@@ -257,5 +301,5 @@ export async function fetchModel(id, hours, { fetchImpl = fetch, now = Date.now(
   const res = await fetchImpl(url);
   if (!res.ok) throw new Error(`Open-Meteo ${res.status} for ${id}`);
   const from = now - hours * 3600000;
-  return modelRecords(await res.json(), now).filter((r) => Date.parse(r.measurementDateTime) >= from);
+  return modelRecords(await res.json(), now, MODEL_POINTS[id].elevation).filter((r) => Date.parse(r.measurementDateTime) >= from);
 }

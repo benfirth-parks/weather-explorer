@@ -377,6 +377,29 @@ window.WX_DEFAULT_GROUPS_KEY='wx-japan-default-groups';
 @media (prefers-color-scheme: dark){:root:not([data-theme]) .feed-status-banner{background:#3a2c12;color:#f1d39a;border-bottom-color:#7a5a1e;}}
 </style>
 <link rel="stylesheet" href="/assets/css/ui.css">
+<style id="japan-ui">
+/* Japan page (audit, 20 Dec 2026): one card per touring area, model points marked, phone layout. */
+.kpi-row .kpi-pair.kpi-area{grid-column:1/-1;}
+.kpi-area .kpi-pair-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-1) var(--space-3);}
+.kpi-area .area-links{display:inline-flex;flex-wrap:wrap;gap:var(--space-3);text-transform:none;letter-spacing:0;font-weight:500;}
+.kpi-area .area-links a{color:var(--color-primary);text-decoration:none;}
+.kpi-area .area-links a:hover{text-decoration:underline;}
+.kpi-area .kpi-area-body{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:var(--space-3);}
+.kpi-pair-item.is-model{border-left-style:dashed!important;}
+.model-chip{display:inline-block;margin-left:6px;padding:0 5px;border:1px dashed var(--color-border);border-radius:var(--radius-sm);font-size:9px;font-weight:700;letter-spacing:.06em;color:var(--color-text-muted);vertical-align:1px;}
+.kpi-note{font-size:10px;color:var(--color-text-faint);margin-top:var(--space-1);}
+.kpi-value .kpi-value-label{font-family:var(--font-body);font-size:var(--text-xs);color:var(--color-text-faint);font-weight:400;margin-left:4px;}
+.about-more summary{cursor:pointer;color:var(--color-primary);font-size:var(--text-xs);margin-top:var(--space-2);}
+.about-more p{margin-top:var(--space-2);}
+.group-hint{font-size:var(--text-xs);color:var(--color-text-faint);margin:-4px 0 var(--space-2);}
+@media (max-width:768px){
+  .kpi-row{grid-template-columns:minmax(0,1fr);}
+  .kpi-area .kpi-area-body{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media (max-width:480px){
+  .kpi-area .kpi-area-body{grid-template-columns:minmax(0,1fr);}
+}
+</style>
 </head>
 <body>
 <div class="app">
@@ -403,17 +426,18 @@ window.WX_DEFAULT_GROUPS_KEY='wx-japan-default-groups';
     <div class="map-hint" id="mapHint">Draw a shape around stations to select them</div>
   </div>
   <div class="sidebar-section"><h2>Main time range</h2><div class="range-controls"><div class="range-chip-row" id="presetChips"><button class="chip" data-hours="6">6h</button><button class="chip" data-hours="24">1d</button><button class="chip" data-hours="36">36h</button><button class="chip" data-hours="48">48h</button><button class="chip active" data-hours="72">72h</button><button class="chip" data-hours="96">96h</button><button class="chip" data-hours="168">7d</button><button class="chip" data-hours="240">10d</button><button class="chip" data-hours="480">20d</button><button class="chip" data-hours="720">30d</button><button class="chip" data-hours="1440">60d</button><button class="chip" data-hours="2160">90d</button><button class="chip" data-hours="4320">180d</button><button class="chip" data-hours="8640">360d</button><button class="chip" data-hours="87600" title="Full archived history for the selected stations">All</button></div><div class="date-range-row"><label class="date-field"><span class="date-field-label">From</span><input type="date" id="fromDate"></label><label class="date-field"><span class="date-field-label">To</span><input type="date" id="toDate"></label></div><div class="range-label"><span id="hoursLabel">Last 72 hours</span><span class="mono">Or pick From/To dates (JST)</span></div></div></div>
-  <div class="sidebar-section"><h2>Stations (<span id="stationCountLabel">16</span>)</h2><div class="range-chip-row" style="margin-bottom:var(--space-3);"><button class="chip group-chip active" data-group="1">Group 1 · Asahidake</button><button class="chip group-chip" data-group="2">Group 2 · Tokachidake</button><button class="chip group-chip" data-group="3">Group 3 · Furano</button><button class="chip group-chip" data-group="4">Group 4 · Niseko</button><button class="chip group-chip" data-group="5">Group 5 · Hakuba</button><button class="chip group-chip" data-group="6">Group 6 · Myoko</button><button class="chip group-chip" data-group="7">Group 7 · Shiga Kogen</button></div><div class="default-groups-row" id="defaultGroupsRow"></div><div class="elev-filter"><div class="elev-head"><span>Elevation band</span><span class="mono" id="elevRangeLabel">—</span></div><div class="dual-range" id="elevDualRange"><div class="track"></div><div class="track-fill" id="elevTrackFill"></div><input type="range" id="elevMin" aria-label="Minimum station elevation"><input type="range" id="elevMax" aria-label="Maximum station elevation"></div><div class="elev-band-row" id="elevBandRow"></div></div><div class="station-list" id="stationList"></div><div class="btn-row"><button class="btn btn-ghost" id="selectAllBtn">Select all</button><button class="btn btn-ghost" id="clearBtn">Clear</button></div></div>
-  <div class="sidebar-section about-section"><h2>About</h2><p class="about-text">Weather actuals for ski touring in Hokkaido and Honshu, laid out like the Rockies Weather Explorer. Each group is one touring area: Group 1 Asahidake, Group 2 Tokachidake (Sandanyama), Group 3 Furano, Group 4 Niseko (Mt Yotei and Niseko-Annupuri), Group 5 Hakuba, Group 6 Myoko and Group 7 Shiga Kogen. Station readings come from the Japan Meteorological Agency's AMeDAS network (10 minute temperature, wind, precipitation and humidity; snow depth on the hour), archived here every 30 minutes. AMeDAS has no stations on the mountains themselves except Kasadake (1477 m, precipitation only) and Kusatsu (1224 m) near Shiga Kogen; the rest are in the valleys below each area. So each group also has JMA model values (MSM, via Open-Meteo) at touring elevations, labelled "model" and tagged Interpreted; they are a model, not observations. Not every station measures everything: some report precipitation only, or precipitation and snow depth. JMA reports gusts as each day's highest so far, so the gust graph shows each new daily high. All times are Japan time (JST, UTC+9). Sources: <a href="https://www.jma.go.jp/bosai/amedas/" target="_blank" rel="noopener noreferrer">JMA AMeDAS</a>, <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>.</p></div>
+  <div class="sidebar-section"><h2>Stations (<span id="stationCountLabel">16</span>)</h2><div class="range-chip-row" style="margin-bottom:var(--space-3);"><button class="chip group-chip active" data-group="1">Group 1 · Asahidake</button><button class="chip group-chip" data-group="2">Group 2 · Tokachidake</button><button class="chip group-chip" data-group="3">Group 3 · Furano</button><button class="chip group-chip" data-group="4">Group 4 · Niseko</button><button class="chip group-chip" data-group="5">Group 5 · Hakuba</button><button class="chip group-chip" data-group="6">Group 6 · Myoko</button><button class="chip group-chip" data-group="7">Group 7 · Shiga Kogen</button></div><div class="group-hint">One area at a time. Shift, Ctrl or Cmd-click to add another.</div><div class="default-groups-row" id="defaultGroupsRow"></div><div class="elev-filter"><div class="elev-head"><span>Elevation band</span><span class="mono" id="elevRangeLabel">—</span></div><div class="dual-range" id="elevDualRange"><div class="track"></div><div class="track-fill" id="elevTrackFill"></div><input type="range" id="elevMin" aria-label="Minimum station elevation"><input type="range" id="elevMax" aria-label="Maximum station elevation"></div><div class="elev-band-row" id="elevBandRow"></div></div><div class="station-list" id="stationList"></div><div class="btn-row"><button class="btn btn-ghost" id="selectAllBtn">Select all</button><button class="btn btn-ghost" id="clearBtn">Clear</button></div></div>
+  <div class="sidebar-section about-section"><h2>About</h2><p class="about-text">Weather actuals for ski touring in Hokkaido and Honshu, one touring area at a time: JMA AMeDAS stations in the valleys and JMA model values (marked MODEL) up high. All times JST (UTC+9).</p><details class="about-more"><summary>More about the data</summary><p class="about-text">Station readings come from the Japan Meteorological Agency's AMeDAS network (10 minute temperature, wind, precipitation and humidity; snow depth on the hour), archived here every 30 minutes. AMeDAS has no stations on the mountains except Kasadake (1477 m, precipitation only) and Kusatsu (1224 m) near Shiga Kogen. Not every station measures everything: some report precipitation only, or precipitation and snow depth.</p><p class="about-text">Model points are JMA's MSM model via Open-Meteo, tagged Interpreted. Temperature is adjusted to each point's elevation; wind is the model's free-air wind at that elevation (from its 850, 800 and 700 hPa winds), because its 10 m wind sits on smoothed 5 km terrain and runs far too light on the ridges. Points in the same model cell share their precipitation. The model has no gusts.</p><p class="about-text">JMA reports gusts as each day's highest so far, so the gust graph shows each new daily high. Sources: <a href="https://www.jma.go.jp/bosai/amedas/" target="_blank" rel="noopener noreferrer">JMA AMeDAS</a>, <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>, <a href="https://nadare.jp/" target="_blank" rel="noopener noreferrer">Japan Avalanche Network</a>.</p></details></div>
 </aside>
 <main class="main">
   <div class="charts-pane">
     <div id="emptyState" class="empty-state" style="display:none;"><h3>No stations selected</h3><p>Choose one or more stations from the sidebar or map to see trends and station diagnostics.</p></div>
     <div id="dataView">
       <div class="kpi-row" id="kpiRow"></div>
-      <div class="panel" style="margin:var(--space-5);"><div class="panel-header"><div><div class="panel-title">24h station summary</div><div class="inversion-note" id="inversionNote" role="status" hidden></div><div class="panel-title-sub">Most recent rolling 24-hour window. How each value is calculated is below the table.</div><div class="dk-key"><span><span class="dk-tag dk-raw dk-mini" title="Raw: read straight from the station sensors or a field observation. Bad readings are filtered out; totals, averages and peaks of raw readings stay raw.">R</span>Raw: straight from the sensors</span><span><span class="dk-tag dk-interp dk-mini" title="Interpreted: worked out by the site's rules or a model from the raw readings, not measured directly.">I</span>Interpreted: calculated by the site's rules or a model</span></div></div></div><div style="overflow:auto;"><table class="hl-table"><colgroup><col style="width:18%"><col style="width:10%"><col style="width:6%"><col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:8%"><col style="width:7%"><col style="width:9%"><col style="width:7%"><col style="width:7%"><col style="width:7%"></colgroup><thead><tr><th>Station</th><th class="hl-compact">Last updated</th><th class="hl-compact">Elev</th><th class="hl-focus">High</th><th class="hl-focus">Low</th><th class="hl-focus">Latest</th><th class="hl-focus">HW 24h<span class="dk-tag dk-raw dk-mini" title="Raw: read straight from the station sensors or a field observation. Bad readings are filtered out; totals, averages and peaks of raw readings stay raw.">R</span></th><th class="hl-focus">HN24<span class="dk-tag dk-interp dk-mini" title="Interpreted: worked out by the site's rules or a model from the raw readings, not measured directly.">I</span></th><th class="hl-focus" title="Height of storm snow: the peak rise in HS since the current storm began. A storm ends after 24 h with no new snow.">HST<span class="dk-tag dk-interp dk-mini" title="Interpreted: worked out by the site's rules or a model from the raw readings, not measured directly.">I</span></th><th class="hl-focus">HS<span class="dk-tag dk-raw dk-mini" title="Raw: read straight from the station sensors or a field observation. Bad readings are filtered out; totals, averages and peaks of raw readings stay raw.">R</span></th><th class="hl-focus">Avg wind</th><th class="hl-focus">Peak gust</th></tr></thead><tbody id="highLowBody"></tbody></table></div><details class="calc-legend"><summary><span class="calc-legend-caret" aria-hidden="true">›</span>How HW24, HN24, HST and HS are calculated</summary><p class="calc-legend-note">Same rules as the Rockies page, applied to JMA AMeDAS data.</p><dl>
+      <div class="panel" style="margin:var(--space-5);"><div class="panel-header"><div><div class="panel-title">24h station summary</div><div class="inversion-note" id="inversionNote" role="status" hidden></div><div class="panel-title-sub">Most recent rolling 24-hour window. How each value is calculated is below the table.</div><div class="dk-key"><span><span class="dk-tag dk-raw dk-mini" title="Raw: read straight from the station sensors or a field observation. Bad readings are filtered out; totals, averages and peaks of raw readings stay raw.">R</span>Raw: straight from the sensors</span><span><span class="dk-tag dk-interp dk-mini" title="Interpreted: worked out by the site's rules or a model from the raw readings, not measured directly.">I</span>Interpreted: calculated by the site's rules or a model</span></div></div></div><div style="overflow:auto;"><table class="hl-table"><colgroup><col style="width:16%"><col style="width:9%"><col style="width:6%"><col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:8%"><col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:7%"></colgroup><thead><tr><th>Station</th><th class="hl-compact">Last updated</th><th class="hl-compact">Elev</th><th class="hl-focus">High</th><th class="hl-focus">Low</th><th class="hl-focus">Latest</th><th class="hl-focus">HW 24h<span class="dk-tag dk-raw dk-mini" title="Raw: read straight from the station sensors or a field observation. Bad readings are filtered out; totals, averages and peaks of raw readings stay raw.">R</span></th><th class="hl-focus">HN24<span class="dk-tag dk-interp dk-mini" title="Interpreted: worked out by the site's rules or a model from the raw readings, not measured directly.">I</span></th><th class="hl-focus" title="JMA's own 24 hour snowfall (snow24h) at AMeDAS snow-depth stations. For model points, the model's snowfall over the last 24 hours.">HN24 JMA<span class="dk-tag dk-raw dk-mini" title="Raw: read straight from the station sensors or a field observation. Bad readings are filtered out; totals, averages and peaks of raw readings stay raw.">R</span></th><th class="hl-focus" title="Height of storm snow: the peak rise in HS since the current storm began. A storm ends after 24 h with no new snow.">HST<span class="dk-tag dk-interp dk-mini" title="Interpreted: worked out by the site's rules or a model from the raw readings, not measured directly.">I</span></th><th class="hl-focus">HS<span class="dk-tag dk-raw dk-mini" title="Raw: read straight from the station sensors or a field observation. Bad readings are filtered out; totals, averages and peaks of raw readings stay raw.">R</span></th><th class="hl-focus">Avg wind</th><th class="hl-focus">Peak gust</th></tr></thead><tbody id="highLowBody"></tbody></table></div><details class="calc-legend"><summary><span class="calc-legend-caret" aria-hidden="true">›</span>How HW24, HN24, HST and HS are calculated</summary><p class="calc-legend-note">The Rockies page's rules, applied to JMA AMeDAS data, with a gauge check on HN but no RDPS forecast check.</p><dl>
 <dt>HW24 (mm)</dt><dd>The sum of the station's 10 minute precipitation totals over the last 24 hours (JMA's heated gauge). For the model points it is the model's hourly precipitation.</dd>
-<dt>HN24 (cm)</dt><dd>The sum of the hourly new snow over the last 24 hours, from the snow depth sensor: the depth (reported on the hour) is smoothed with a 3 hour running median, and each rise of 2 cm or more above the last low point counts as new snow in the hour it happened. Settlement lowers the reference point but never subtracts snow, and only once the depth has stayed lower for 3 hours. There is no gauge or forecast check here (unlike the Rockies page).</dd>
+<dt>HN24 (cm)</dt><dd>The sum of the hourly new snow over the last 24 hours, from the snow depth sensor: the depth (reported on the hour) is smoothed with a 3 hour running median, and each rise of 2 cm or more above the last low point counts as new snow in the hour it happened. Settlement lowers the reference point but never subtracts snow, and only once the depth has stayed lower for 3 hours. Where the station also has a precipitation gauge, a rise counts only if the gauge logged 0.2 mm or more in the 6 hours before it (up to 2 hours after); while precipitation is confirmed, rises count in 1 cm steps. If the gauge is not reporting, the depth rule stands alone. There is no RDPS forecast check here.</dd>
+<dt>HN24 JMA (cm)</dt><dd>JMA's own 24 hour snowfall (snow24h) from the same depth sensor, as JMA publishes it. For model points, the model's snowfall over the last 24 hours.</dd>
 <dt>HST (cm)</dt><dd>Storm snow: the most HS has risen above its level when the current storm began. The storm is the latest run of hourly new snow with no gap over 24 hours, looking back up to 10 days, so HST resets to 0 only after 24 hours with no new snow. Never more than the hourly new snow counted in the storm, and never less than HN24. ≥ means some hours are missing.</dd>
 <dt>HS (cm)</dt><dd>The most recent valid snow depth in the last 24 hours.</dd>
 <dt>No snow figures</dt><dd>Stations with no snow depth sensor (Higashikawa, Shirogane, Kami-Furano, Rokugo, Makkari, Niseko, Kinasa, Tarumoto, Kasadake) and the model points show — for HN24, HST and HS.</dd>
@@ -428,8 +452,8 @@ window.WX_DEFAULT_GROUPS_KEY='wx-japan-default-groups';
         <div class="panel" id="windRosePanel"><div class="panel-header"><div><div class="panel-title">Wind rose</div><div class="panel-title-sub">Spokes show winds coming from each direction, stacked by CAA OGRS wind speed class (km/h). All classes are always shown.</div></div></div><div class="chart-box"><canvas id="windRoseChart"></canvas></div><div class="resize-handle" data-target="self"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v6h-6M15 21L21 15"/></svg></div></div>
         <div class="panel" id="gustPeakPanel"><div class="panel-header"><div><div class="panel-title">Wind gusts</div><div class="panel-title-sub">Peak recorded gust per observation across selected stations; higher stations are emphasized</div></div></div><div class="chart-box"><canvas id="gustPeakChart"></canvas></div><div class="legend-row" id="gustPeakNote" style="color:var(--color-text-faint);font-size:var(--text-xs);"></div><div class="resize-handle" data-target="self"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v6h-6M15 21L21 15"/></svg></div></div>
       </div>
-      <div class="panel" id="gustPanel" style="margin:var(--space-5);"><div class="panel-header"><div><div class="panel-title">Average wind speed</div><div class="panel-title-sub">Average wind speeds across selected stations; higher stations are emphasized. Arrows every 4 h show the direction the wind is blowing toward</div></div></div><div class="chart-box"><canvas id="gustChart"></canvas></div><div class="resize-handle" data-target="self"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v6h-6M15 21L21 15"/></svg></div></div>
-      <div class="panel" style="margin:var(--space-5);"><div class="panel-header"><div><div class="panel-title">Snow depth &amp; precipitation by station</div><div class="panel-title-sub">Each station has its own metric selector and time slider, default 24h. Snow depth stations open on snow depth (HS), floored at 0; precipitation-only stations and model points open on HW. These graphs show raw sensor readings only: HS from the depth sensor and HW from the gauge, as hourly bars with a dotted running total for the selected range. Interpreted new snow (HN24, HST) is in the 24h summary and the paired panes. Enlarge a graph to switch the view and range there too, where a table lists that station's hourly readings; click the line to mark an hour.</div></div></div><div class="per-station-grid" id="snowCards"></div></div>
+      <div class="panel" id="gustPanel" style="margin:var(--space-5);"><div class="panel-header"><div><div class="panel-title">Average wind speed</div><div class="panel-title-sub">Average wind speeds across selected stations; higher stations are emphasized. Model points show the model's free-air wind at their elevation. Arrows every 4 h show the direction the wind is blowing toward</div></div></div><div class="chart-box"><canvas id="gustChart"></canvas></div><div class="resize-handle" data-target="self"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v6h-6M15 21L21 15"/></svg></div></div>
+      <div class="panel" style="margin:var(--space-5);"><div class="panel-header"><div><div class="panel-title">Snow depth &amp; precipitation by station</div><div class="panel-title-sub">Each station has its own metric selector and time slider, default 24h. Snow depth stations open on snow depth (HS), floored at 0; precipitation-only stations and model points open on HW. These graphs show raw sensor readings only: HS from the depth sensor and HW from the gauge, as hourly bars with a dotted running total for the selected range. Interpreted new snow (HN24, HST) is in the 24h summary. Enlarge a graph to switch the view and range there too, where a table lists that station's hourly readings; click the line to mark an hour.</div></div></div><div class="per-station-grid" id="snowCards"></div></div>
       <div class="panel" id="hsComparePanel" style="margin:var(--space-5);">
         <div class="panel-header"><div><div class="panel-title">HS comparison — selected stations<span class="dk-tag dk-raw" title="Raw: read straight from the station sensors or a field observation. Bad readings are filtered out; totals, averages and peaks of raw readings stay raw.">Raw</span></div><div class="panel-title-sub" id="hsCompareSub">Validated snow depth (HS, cm) across all currently selected stations, over the main time range. Negative, implausible, and abrupt readings are filtered before plotting.</div></div></div>
         <div class="chart-box"><canvas id="hsCompareChart"></canvas></div>
@@ -526,9 +550,10 @@ const ELEV_MAX_ALL = Math.ceil(Math.max(...STATIONS.map(s=>s.elevation))/50)*50;
 let elevMin = ELEV_MIN_ALL, elevMax = ELEV_MAX_ALL;
 const ELEV_BANDS = [
   {label:'All', min:ELEV_MIN_ALL, max:ELEV_MAX_ALL},
-  {label:'Valley < 500 m', min:ELEV_MIN_ALL, max:490},
-  {label:'Foothills 500\u20131200 m', min:500, max:1190},
-  {label:'Alpine \u2265 1200 m', min:1200, max:ELEV_MAX_ALL}
+  /* Japan bands (audit, 20 Dec 2026): treeline is about 1500 m in central Hokkaido, higher in Honshu. */
+  {label:'Valley < 800 m', min:ELEV_MIN_ALL, max:790},
+  {label:'Mid 800\u20131500 m', min:800, max:1490},
+  {label:'Alpine \u2265 1500 m', min:1500, max:ELEV_MAX_ALL}
 ];
 function inElevBand(s){return s.elevation>=elevMin && s.elevation<=elevMax;}
 function visibleStations(){return STATIONS.filter(s=>groupFilter.has(s.group) && inElevBand(s));}
@@ -577,7 +602,8 @@ function initElevControls(){
 function markerIcon(color,active){const size=active?18:14; return L.divIcon({className:'',html:`<div style="width:${size}px;height:${size}px;border-radius:50%;background:${color};border:2px solid ${active?'#fff':'rgba(255,255,255,0.7)'};box-shadow:0 1px 4px rgba(0,0,0,0.4);"></div>`,iconSize:[size,size],iconAnchor:[size/2,size/2]})}
 
 const map=L.map('map',{zoomControl:true});
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap contributors',maxZoom:16}).addTo(map);
+/* Esri World Topo: terrain shading and place names in romaji beside the Japanese (audit, 20 Dec 2026). */
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors',maxZoom:16}).addTo(map);
 const markerLayer=L.layerGroup().addTo(map);
 const markers={};
 
@@ -668,8 +694,19 @@ map.on('lasso.finished',event=>{
 
 document.querySelectorAll('.group-chip').forEach(chip=>chip.classList.toggle('active',groupFilter.has(Number(chip.dataset.group))));
 const renderDefaultGroups=WxDefaultGroups.bindControl(document.getElementById('defaultGroupsRow'),ALL_GROUPS,()=>groupFilter,g=>GROUP_LABELS[g]);
-document.querySelectorAll('.group-chip').forEach(chip=>chip.addEventListener('click',()=>{
+document.querySelectorAll('.group-chip').forEach(chip=>chip.addEventListener('click',ev=>{
   const g=Number(chip.dataset.group);
+  /* Japan page (audit, 20 Dec 2026): a plain click shows that one area; Shift, Ctrl or Cmd-click adds or removes it. */
+  if(!(ev.shiftKey||ev.ctrlKey||ev.metaKey)){
+    groupFilter=new Set([g]);
+    document.querySelectorAll('.group-chip').forEach(c=>c.classList.toggle('active',Number(c.dataset.group)===g));
+    selected=new Set(STATIONS.filter(s=>s.group===g && inElevBand(s)).map(s=>s.stationId));
+    renderDefaultGroups();
+    renderStationList();
+    refreshMarkers();
+    loadAndRender();
+    return;
+  }
   if(groupFilter.has(g)){
     if(groupFilter.size===1)return;
     groupFilter.delete(g);
@@ -974,9 +1011,9 @@ function latestWithin(id,field,h=24){const arr=windowedData(id,h); for(let i=arr
 function ageMinutes(rec){if(!rec) return null; const t=new Date(rec.measurementDateTime).getTime(); if(!Number.isFinite(t)) return null; return Math.max(0,(Date.now()-t)/60000);}
 function freshnessClass(rec){const age=ageMinutes(rec); if(age===null) return 'fresh-unknown'; return age<=150?'fresh-ok':'fresh-stale';}
 /* Shows the observation time only. Recency is conveyed by colour, never by an age label. */
-function freshnessText(rec){
+function freshnessText(rec,id){
   const age=ageMinutes(rec);
-  if(age===null) return 'No observation';
+  if(age===null) return id&&cache[id]===undefined?'Loading\u2026':'No observation';
   return siteTime.format(rec.measurementDateTime,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 }
 /* No precip gauge, so their "new snow" and precip fields (the gauge increment) read a flat 0: their HN
@@ -998,8 +1035,10 @@ const NO_SNOW_SENSOR_IDS = new Set(["jma-12451","jma-12607","jma-12596","jma-126
    have loaded. */
 /* Every station whose HN comes from its depth sensor is checked (Ben, 5 Nov 2026); those with no gauge
    (HN_NO_GAUGE_IDS) count a depth rise unless RDPS was dry (under 0.2 mm): RDPS is the last resort (Ben, 8 Dec 2026). */
-/* Japan page: HN from depth alone (no RDPS here). */
-const HN_GAUGE_CHECK_IDS = new Set();
+/* Japan page (audit, 20 Dec 2026): depth HN is checked against the station's own gauge where it has one;
+   there is no RDPS forecast here, so with the gauge silent the depth rule stands alone. */
+const HN_GAUGE_CHECK_IDS = new Set(STATIONS.filter(s=>!s.model&&s.snow&&s.precip).map(s=>s.stationId));
+window.WX_HN_GAUGE_CHECK_IDS = HN_GAUGE_CHECK_IDS; window.WX_NO_RDPS = true; // read by assets/hst-table.js
 const HN_NO_GAUGE_IDS = new Set();
 const hnGaugeState={};
 let hnGaugeRerender=false;
@@ -1011,9 +1050,10 @@ function hnGaugeNote(id){
   if(g==='missing'&&HN_NO_GAUGE_IDS.has(id)) return 'No RDPS forecast, so HN is from depth only';
   return g&&g!=='ok'?(g==='stuck'?'HW gauge looks stuck (flat while the depth rose)':'No HW gauge data')+', so HN is from depth only':'';
 }
-function hnGaugeFlag(id){ const g=hnGaugeState[id]; return g==='rdps'||g==='forecast'||g==='offline'?'RDPS check':'depth only'; }
+function hnGaugeFlag(id){ return 'depth only'; }
 /* RDPS forecast points for a gauge-checked station: points or null, undefined while loading (onReady runs then). */
 function rdpsInline(id,onReady){
+  return null; // Japan page: no RDPS forecast
   if(!HN_GAUGE_CHECK_IDS.has(id)) return null;
   if(!rdpsMod){ rdpsReady.then(()=>{ if(rdpsMod.rdpsNow(id,onReady)!==undefined&&onReady) onReady(); }); return undefined; }
   return rdpsMod.rdpsNow(id,onReady);
@@ -1144,7 +1184,21 @@ function avgWind24h(id){
   return vals.reduce((a,b)=>a+b,0)/vals.length;
 }
 /* ---- Paired stations in the current-conditions banner ---- */
-const STATION_PAIRS = [];
+/* Japan page (audit, 20 Dec 2026): each touring area is one card, model points first (highest first), then the
+   valley stations, with links to the Japan Avalanche Network bulletin and JMA's forecast for the area. */
+const JAN_AREA = {1:'tokachi',2:'tokachi',3:'tokachi',4:'niseko',5:'hakuba',6:'myoko'};
+const JMA_OFFICE = {1:'012000',2:'012000',3:'012000',4:'016000',5:'200000',6:'150000',7:'200000'};
+const STATION_PAIRS = Object.keys(GROUP_LABELS).map(Number).map(g=>({
+  label:GROUP_LABELS[g], group:g, area:true,
+  ids:STATIONS.filter(s=>s.group===g).sort((a,b)=>(b.model?1:0)-(a.model?1:0)||b.elevation-a.elevation).map(s=>s.stationId),
+  links:[
+    JAN_AREA[g]?['Avalanche bulletin (JAN)','https://data.nadare.jp/avalanche_areas/'+JAN_AREA[g]+'/latest']:['Avalanche bulletins (JAN)','https://data.nadare.jp/avalanche_informations'],
+    ['JMA forecast','https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code='+JMA_OFFICE[g]]
+  ]
+}));
+/* Model points that sit in the same 5 km model cell as another: their precipitation is the same; temperature
+   and wind are worked out for each point's own elevation. */
+const SHARED_CELL = {"jmamodel-asahidake":"jmamodel-asahidake-top","jmamodel-yotei-mid":"jmamodel-yotei","jmamodel-myoko-mid":"jmamodel-myoko"};
 /* Stations whose 24h new-snow or 24h average-wind figure is not meaningful and is hidden. */
 const HIDE_SNOW_IDS = new Set();
 const HIDE_WIND_IDS = new Set(["jma-12471","jma-12607","jma-16272","jma-48097","jma-48146","jma-54892","jma-48172"]);
@@ -1165,8 +1219,19 @@ function stationSummary(id){
     wind:avgWind24h(id)
   };
 }
+/* Model snowfall over the last 24 h (cm), from the model's hourly snowfall. */
+function modelSnow24h(id){
+  const vals=windowedData(id,24).map(d=>numOf(d.snowfallModel)).filter(Number.isFinite);
+  return vals.length?Math.round(vals.reduce((a,b)=>a+b,0)*10)/10:null;
+}
+/* JMA's own 24 h snowfall (snow24h, cm) at an AMeDAS snow-depth station: the newest value in the last 3 h. */
+function jmaSnow24h(id){
+  const r=latestWithin(id,'jmaSnow24h',3);
+  return r?Number(r.jmaSnow24h):null;
+}
 function kpiBodyHTML(sum,inPair){
   const id=sum.station.stationId;
+  const st=sum.station;
   const stats=[];
   if(usesHW24(id)){
     stats.push(`<span class="kpi-stat"><span class="kpi-stat-label">HW24${dkTag(sum.station.model?'interp':'raw',true)}</span><span class="kpi-stat-value">${sum.hw!==null?sum.hw.toFixed(1)+' mm':'—'}</span></span>`);
@@ -1179,14 +1244,25 @@ function kpiBodyHTML(sum,inPair){
     const ns=STATION_BY_ID[neighbour.id];
     stats.push(`<span class="kpi-stat"${ns?` title="${ns.name} precip gauge, ${ns.elevation} m"`:''}><span class="kpi-stat-label">${neighbour.label}<span class="dk-tag dk-raw dk-mini" title="Raw: read straight from the station sensors or a field observation. Bad readings are filtered out; totals, averages and peaks of raw readings stay raw.">R</span></span><span class="kpi-stat-value">${nhw!==null?nhw.toFixed(1)+' mm':'—'}</span></span>`);
   }
+  if(st.model){
+    const ms=modelSnow24h(id);
+    stats.push(`<span class="kpi-stat"><span class="kpi-stat-label">Snow 24h${dkTag('interp',true)}</span><span class="kpi-stat-value">${ms!==null?ms.toFixed(1)+' cm':'\u2014'}</span></span>`);
+  }
   if(!HIDE_WIND_IDS.has(id)){
-    stats.push(`<span class="kpi-stat"><span class="kpi-stat-label">Avg wind 24h</span><span class="kpi-stat-value">${sum.wind!==null?sum.wind.toFixed(1)+' km/h':'—'}</span></span>`);
+    stats.push(`<span class="kpi-stat"${st.model?' title="Free-air wind at this elevation, from the model\'s 850, 800 and 700 hPa winds"':''}><span class="kpi-stat-label">${st.model?'Ridge wind 24h':'Avg wind 24h'}</span><span class="kpi-stat-value">${sum.wind!==null?sum.wind.toFixed(1)+' km/h':'—'}</span></span>`);
   }
   const statsHTML=stats.length
-    ? `<div class="kpi-stats" style="grid-template-columns:${stats.length===1?'1fr':'1fr 1fr'};">${stats.join('')}</div>`
+    ? `<div class="kpi-stats" style="grid-template-columns:repeat(${Math.min(stats.length,3)},minmax(0,1fr));">${stats.join('')}</div>`
     : '';
-  return `<div class="kpi-value mono">${sum.temp!==null?sum.temp.toFixed(1):'—'}<span class="unit">°C</span></div>`+
-    `<div class="freshness ${freshnessClass(sum.record)}">${freshnessText(sum.record)}</div>`+
+  /* No thermometer (audit, 20 Dec 2026): lead with snow depth, or the gauge's HW24, instead of a blank temperature. */
+  let headline=`<div class="kpi-value mono">${sum.temp!==null?sum.temp.toFixed(1):'\u2014'}<span class="unit">°C</span></div>`;
+  if(st.temp===false){
+    const hs=snowHeight24h(id);
+    if(st.snow) headline=`<div class="kpi-value mono">${hs!==null?hs.toFixed(0):'\u2014'}<span class="unit">cm</span><span class="kpi-value-label">HS</span></div>`;
+    else { const hw=hw24(id); headline=`<div class="kpi-value mono">${hw!==null?hw.toFixed(1):'\u2014'}<span class="unit">mm</span><span class="kpi-value-label">HW24</span></div>`; }
+  }
+  return headline+
+    `<div class="freshness ${freshnessClass(sum.record)}">${freshnessText(sum.record,sum.station.stationId)}</div>`+
     statsHTML;
 }
 function renderKPIs(ids){
@@ -1199,26 +1275,24 @@ function renderKPIs(ids){
     const pair=PAIR_BY_ID[id];
     const partners=pair?pair.ids.filter(pid=>ids.includes(pid)):[];
 
-    /* Paired stations share one card, ordered highest elevation first. */
-    if(pair && partners.length>1){
-      partners.sort((a,b)=>{
-        const sa=STATIONS.find(x=>x.stationId===a), sb=STATIONS.find(x=>x.stationId===b);
-        return sb.elevation-sa.elevation;
-      });
+    /* Each touring area shares one card: model points first, then stations, highest first. */
+    if(pair && partners.length>=1){
+      partners.sort((a,b)=>pair.ids.indexOf(a)-pair.ids.indexOf(b));
       partners.forEach(pid=>done.add(pid));
       const summaries=partners.map(stationSummary);
       const card=document.createElement('div');
-      card.className='kpi kpi-pair';
-      card.dataset.pairIds=pair.ids.join(',');
-      card.style.background=`linear-gradient(90deg, ${summaries[0].station.color}14, ${summaries[summaries.length-1].station.color}14), var(--color-surface-offset)`;
-      card.innerHTML=`<div class="kpi-pair-title">${pair.label}</div>`+
-        `<div class="kpi-pair-body">`+
-        summaries.map(sum=>
-          `<div class="kpi-pair-item" style="border-left:3px solid ${sum.station.color};">`+
-            `<div class="kpi-label">${sum.station.name} · ${sum.station.elevation} m</div>`+
+      card.className='kpi kpi-pair kpi-area';
+      card.innerHTML=`<div class="kpi-pair-title"><span>${pair.label}</span><span class="area-links">`+
+          pair.links.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${t} \u2197</a>`).join('')+`</span></div>`+
+        `<div class="kpi-pair-body kpi-area-body">`+
+        summaries.map(sum=>{
+          const st=sum.station, shared=SHARED_CELL[st.stationId]?STATION_BY_ID[SHARED_CELL[st.stationId]]:null;
+          return `<div class="kpi-pair-item${st.model?' is-model':''}" style="border-left:3px solid ${st.color};">`+
+            `<div class="kpi-label" title="${st.name} \u00b7 ${st.elevation} m">${st.name.replace(/ \(model\)$/,'')} \u00b7 ${st.elevation} m${st.model?'<span class="model-chip" title="JMA model value, not an observation">MODEL</span>':''}</div>`+
             kpiBodyHTML(sum,true)+
-          `</div>`
-        ).join('')+
+            (shared?`<div class="kpi-note">Same model cell as ${shared.name.replace(/ \(model\)$/,'')}: same precipitation</div>`:'')+
+          `</div>`;
+        }).join('')+
         `</div>`;
       row.appendChild(card);
       return;
@@ -1253,16 +1327,17 @@ function renderHighLow(ids){
     const gust=peakGust24h(id);
     const tr=document.createElement('tr');
     tr.innerHTML=`<td><span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:8px;height:8px;border-radius:50%;background:${s.color};display:inline-block;"></span>${s.name}</span></td>`+
-      `<td class="hl-compact ${freshnessClass(rec)}">${freshnessText(rec)}</td>`+
+      `<td class="hl-compact ${freshnessClass(rec)}">${freshnessText(rec,id)}</td>`+
       `<td class="hl-compact">${s.elevation} m</td>`+
       `<td class="hl-focus">${high!==null?high.toFixed(1)+'°C':'—'}</td>`+
       `<td class="hl-focus">${low!==null?low.toFixed(1)+'°C':'—'}</td>`+
       `<td class="hl-focus">${latestVal!==null?latestVal.toFixed(1)+'°C':'—'}</td>`+
       `<td class="hl-focus">${hw!==null?hw.toFixed(1)+' mm':'—'}</td>`+
       `<td class="hl-focus"${hnGaugeNote(id)?` title="${hnGaugeNote(id)}"`:''}>${hn!==null?hn.toFixed(1)+' cm':'—'}${hnGaugeNote(id)?`<span class="hn-gauge-flag">${hnGaugeFlag(id)}</span>`:''}</td>`+
+      (()=>{ if(s.model){ const m=modelSnow24h(id); return `<td class="hl-focus" title="Model snowfall, last 24 h">${m!==null?m.toFixed(1)+' cm':'\u2014'}${m!==null?'<span class="hn-gauge-flag">model</span>':''}</td>`; } const j=jmaSnow24h(id); return `<td class="hl-focus">${j!==null?j.toFixed(0)+' cm':'\u2014'}</td>`; })()+
       (hn!==null?`<td class="hl-focus" data-hst-id="${id}">…</td>`:`<td class="hl-focus">—</td>`)+
       `<td class="hl-focus">${hs!==null?hs.toFixed(1)+' cm':'—'}</td>`+
-      `<td class="hl-focus">${wind!==null?wind.toFixed(1)+' km/h':'—'}</td>`+
+      `<td class="hl-focus"${s.model?' title="Free-air wind at this elevation (model)"':''}>${wind!==null?wind.toFixed(1)+' km/h':'—'}</td>`+
       `<td class="hl-focus">${gust!==null?gust.toFixed(1)+' km/h':'—'}</td>`;
     body.appendChild(tr);
   });
@@ -1372,7 +1447,7 @@ const OPEN_ON_HN_CM=3;
 let metricChosen=false, openingWait=false;
 function hnOpeningPending(id){
   if(!hnCumAvailable(id)||!HN_GAUGE_CHECK_IDS.has(id)) return false;
-  return !pairData||!rdpsMod||rdpsMod.rdpsNow(id)===undefined;
+  return !pairData;
 }
 function chooseOpeningMetric(ids){
   if(metricChosen||!ids.some(id=>(cache[id]||[]).length)) return;
@@ -1380,7 +1455,7 @@ function chooseOpeningMetric(ids){
   if(pending.length){
     if(!openingWait){
       openingWait=true;
-      Promise.all([pairDataReady,rdpsReady]).then(()=>Promise.all(pending.map(id=>rdpsMod.rdpsFor(id)))).catch(()=>{}).then(()=>{
+      pairDataReady.catch(()=>{}).then(()=>{
         openingWait=false;
         if(!metricChosen&&selected.size) renderTrend(Array.from(selected));
       });

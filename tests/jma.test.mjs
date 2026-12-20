@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {blockFor, blocksBetween, pointUrl, jstKeyToMs, parsePointBlock, dirFromCode, mergeRecords, modelRecords, modelUrl, fetchLive, monthKeysBetween, JMA_STATIONS, MODEL_POINTS} from '../netlify/functions/_jma.mjs';
+import {blockFor, blocksBetween, pointUrl, jstKeyToMs, parsePointBlock, dirFromCode, mergeRecords, modelRecords, modelUrl, freeAirWind, fetchLive, monthKeysBetween, JMA_STATIONS, MODEL_POINTS} from '../netlify/functions/_jma.mjs';
 
 /* Kutchan (16217), the 06:00 and 06:10 JST rows of 20 Dec 2026 as JMA served them (some fields left out). */
 const KUTCHAN = {
@@ -61,7 +61,7 @@ test('JMA: model points read Open-Meteo hourly values up to now', () => {
   const json = {hourly: {time: ['2026-12-19T21:00', '2026-12-19T22:00', '2026-12-19T23:00'], temperature_2m: [-13.6, -13.4, -13], precipitation: [0.7, 0.5, 0.2], wind_speed_10m: [12.8, 14, 15], wind_direction_10m: [281, 285, 290], wind_gusts_10m: [null, null, null], relative_humidity_2m: [81, 82, 83]}};
   const recs = modelRecords(json, Date.UTC(2026, 11, 19, 22, 30));
   assert.equal(recs.length, 2);
-  assert.deepEqual(recs[1], {measurementDateTime: '2026-12-19T22:00:00.000Z', airTempAvg: -13.4, relativeHumidity: 82, precipIncr: 0.5, windSpeedAvg: 14, windDirAvg: 285});
+  assert.deepEqual(recs[1], {measurementDateTime: '2026-12-19T22:00:00.000Z', airTempAvg: -13.4, relativeHumidity: 82, precipIncr: 0.5, windSpeed10m: 14, windSpeedAvg: 14, windDirAvg: 285});
   assert.match(modelUrl('jmamodel-annupuri', 3), /models=jma_seamless/);
   assert.match(modelUrl('jmamodel-annupuri', 3), /elevation=1308/);
 });
@@ -83,4 +83,29 @@ test('JMA: the Japan page lists every station and model point', async () => {
   const page = readFileSync(new URL('../japan/index.html', import.meta.url), 'utf8');
   for (const id of [...Object.keys(JMA_STATIONS), ...Object.keys(MODEL_POINTS)]) assert.ok(page.includes(`"stationId":"${id}"`), id);
   assert.ok(page.includes('/api/jma?station='));
+});
+
+test('JMA: model wind is the free-air wind at the point, between pressure levels', () => {
+  const h = {time: ['2026-12-19T21:00'], wind_speed_10m: [7], wind_direction_10m: [280], snowfall: [0.7], precipitation: [1],
+    geopotential_height_850hPa: [1400], wind_speed_850hPa: [30], wind_direction_850hPa: [260],
+    geopotential_height_800hPa: [1900], wind_speed_800hPa: [70], wind_direction_800hPa: [275],
+    geopotential_height_700hPa: [2900], wind_speed_700hPa: [100], wind_direction_700hPa: [285]};
+  assert.deepEqual(freeAirWind(h, 0, 2300), {speed: 82, dir: 275, level: 800});
+  assert.deepEqual(freeAirWind(h, 0, 1000), {speed: 30, dir: 260, level: 850});
+  assert.deepEqual(freeAirWind(h, 0, 3200), {speed: 100, dir: 285, level: 700});
+  const [rec] = modelRecords({hourly: h}, Date.UTC(2026, 11, 20), 1650);
+  assert.equal(rec.windSpeedAvg, 50);
+  assert.equal(rec.windSpeed10m, 7);
+  assert.equal(rec.snowfallModel, 0.7);
+  assert.match(modelUrl('jmamodel-karamatsu', 2), /wind_speed_700hPa/);
+});
+
+test('JMA: snow-depth stations keep JMA snowfall totals and sunshine on the hour', () => {
+  const block = {'20261220060000': {snow: [37, 0], snow1h: [1, 0], snow24h: [16, 0], sun1h: [0.4, 0]}, '20261220061000': {sun1h: [0.5, 0], temp: [-9, 0]}};
+  const recs = parsePointBlock(block, {snow: true});
+  assert.equal(recs[0].jmaSnow24h, 16);
+  assert.equal(recs[0].jmaSnow1h, 1);
+  assert.equal(recs[0].sun1h, 0.4);
+  assert.equal(recs[1].sun1h, undefined);
+  assert.equal(parsePointBlock(block, {snow: false})[0].jmaSnow24h, undefined);
 });
