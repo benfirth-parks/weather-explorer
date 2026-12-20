@@ -28,7 +28,8 @@
    * Temp high/low: the station's hourly min/max, else the hourly mean (the NOAA messages of these
      stations carry only the mean); tHlFromAvg marks those hours. fb marks hours where temperature
      or wind came from the fallback station.
-   * tempUp: the HS_2 (high) station's mean temperature, for the tables' "temp high station" column.
+   * tempUp / tempLo: the hourly mean temperature at the high (HS_2) station and at the low (treeline or
+     snow) station alone, no fallback: the graphs' and tables' temp high and temp low (Ben, 20 Dec 2026).
    * mxDir: when no gust direction is sent, the hour's wind direction (mxDirFromAvg).
    * Extra sources per pair (lt-pairs.js, Ben's feedback 20 Dec 2026): the gauge station for h2o1/h2o24
      (precip), the RH station (rh), a second mean temperature (tempAvg2), a duplicate depth sensor
@@ -181,6 +182,7 @@ export function buildPairRows(primary, secondary, fromMs, toMs, fallback = [], e
       hnFiltered: hnFiltered == null ? null : r1(hnFiltered),
       hs2: hs2Filter(t, num(s?.snowHeight)),
       tempUp: num(s?.airTempAvg),
+      tempLo: num(p?.airTempAvg),
       h2o1: h2o1 == null ? null : r1(h2o1),
       h2oTotal: num(gauge.get(t)?.precipTotal),
       hasData: !!(p || s)
@@ -234,7 +236,7 @@ export function resolutionFor(spanMs) {
   const d = spanMs / (24 * HOUR_MS);
   return d <= 7 ? 1 : d <= 31 ? 3 : d <= 120 ? 6 : d <= 1100 ? 24 : 168;
 }
-const MEAN = ["tempAvg", "tempAvg2", "tempUp", "rh", "wspd", "hs", "hs2", "hsAlt", "sw", "hsFilled", "hsRaw", "dHs24"];
+const MEAN = ["tempAvg", "tempAvg2", "tempUp", "tempLo", "rh", "wspd", "hs", "hs2", "hsAlt", "sw", "hsFilled", "hsRaw", "dHs24"];
 const SUM = ["hnFiltered", "h2o1", "dHs1"];
 export function smoothRows(rows, stepHours) {
   if (!(stepHours > 1)) return rows;

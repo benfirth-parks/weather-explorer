@@ -8,6 +8,7 @@ export const COLUMNS = {
   tempAvg:      { label: "Temp avg",   unit: "°C" },
   tempAvg2:     { label: "Temp valley", unit: "°C", color: "tempAvg2" },
   tempUp:       { label: "Temp high stn", unit: "°C" },
+  tempLo:       { label: "Temp low stn", unit: "°C" },
   rh:           { label: "RH",         unit: "%" },
   wspd:         { label: "Wspd",       unit: "km/h" },
   dir:          { label: "Dir",        unit: "°", color: "wspd" },
