@@ -95,6 +95,15 @@
 </style>
 <link rel="stylesheet" href="/assets/css/components.css">
 <style>
+.topbar .external-link-btn{white-space:nowrap;}
+/* Narrow desktop windows: tighten the top bar so its links and buttons all fit. */
+@media (min-width: 769px) and (max-width: 1360px){
+  .topbar .external-link-btn{padding:var(--space-2);}
+  .topbar .ai-chat-input{width:150px;}
+}
+@media (min-width: 769px) and (max-width: 1240px){
+  .topbar .brand-text-tail{display:none;}
+}
 @media (max-width: 768px){
   .app{grid-template-columns:1fr;grid-template-rows:52px 1fr;height:100dvh;}
   .topbar{grid-column:1;padding:0 var(--space-3);}
@@ -387,6 +396,7 @@
 <div class="topbar-actions">
 <a class="external-link-btn" href="/long-term/" title="Long-term weather analysis: season and historic graphs for the Visitor Safety station pairs">Long-term</a>
 <a class="external-link-btn" href="/japan/" title="Japan ski touring weather actuals: Hokkaido and Hakuba (JMA AMeDAS)">Japan</a>
+<a class="external-link-btn" href="https://kcountry-wx-actuals.netlify.app/" target="_blank" rel="noopener noreferrer" title="Kananaskis Country weather actuals (opens in a new tab)">K-Country</a>
 <div class="ai-chat" id="aiChat">
   <form class="ai-chat-form" id="aiChatForm" autocomplete="off">
     <input class="ai-chat-input" id="aiChatInput" type="text" name="q" placeholder="Ask about the weather…" maxlength="500" aria-label="Ask a question about the current station observations">
