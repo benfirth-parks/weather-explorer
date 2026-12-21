@@ -104,3 +104,17 @@ test("an older state re-reads from 12 Dec", async () => {
   assert.equal(asked[0], Date.UTC(2026, 11, 12));
   assert.equal(blobs.m.get("state.json").v, 3);
 });
+
+test("a part day whose server keeps timing out is kept as it stands after three tries", async () => {
+  const blobs = memStore();
+  const dayMs = Date.UTC(2026, 11, 18);
+  await blobs.setJSON("state.json", { v: 3, nextDayMs: dayMs, emptyStreak: 0, done: false, days: 0, messages: 0,
+    resume: { host: "a", fromMs: dayMs + 20 * 3600e3, messages: 680 } });
+  const fetchImpl = async () => { throw new Error("timed out"); };
+  let r;
+  for (let i = 0; i < 3; i++) r = await runBackfill({ env, fetchImpl, merge: async () => ({}), blobs, servers: SERVERS });
+  assert.equal(r.state.nextDayMs, dayMs - DAY);
+  assert.equal(r.state.dayCounts["2026-12-18"], 680);
+  assert.match(r.state.partDays["2026-12-18"], /680 messages; timed out/);
+  assert.equal(r.state.resume, undefined);
+});

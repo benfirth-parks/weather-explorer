@@ -106,8 +106,10 @@ export async function runBackfill({ now = Date.now(), env = process.env, blobs, 
   } else if (r.messages && !r.complete) {
     // Part of the day: carry on from the newest message next run, on the same server.
     state.resume = { host, fromMs: Math.max(r.lastMs + 1000, state.resume?.fromMs || state.nextDayMs), messages: (state.resume?.messages || 0) + r.messages };
-  } else if (r.messages || (state.resume && !r.error)) {
+  } else if (r.messages || state.resume) {
+    // Day done; or, with a part day whose server stopped answering three times, kept as it stands.
     const total = (state.resume?.messages || 0) + r.messages;
+    if (state.resume && !r.messages && !r.complete) (state.partDays ||= {})[r.day] = `${total} messages; ${r.error || "no answer"}`;
     Object.assign(state, { emptyStreak: 0, oldestDay: r.day, days: state.days + 1, messages: state.messages + total });
     (state.dayCounts ||= {})[r.day] = total;
     state.nextDayMs -= DAY_MS;
