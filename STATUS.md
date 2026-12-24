@@ -39,6 +39,7 @@ Daily summaries under `daily-v4/`.
 Third batch (20 Dec 2026): temperature lines are hourly means by station (high = HS_2 station, low = primary
 alone via `tempLo`, valley = Vermillion or Boulder, solid pale pink); the min/max and mean lines are gone from the
 time graphs. Daily summaries under `daily-v5/`.
+Fourth item (Ben's feedback, 24 Dec 2026): Simpson-Vermillion season graphs take wind from Simpson Upper (`fts-simpup`, `wind` in `lt-pairs.js`) in hours Simpson Lower sends none, in place of Vermillion; temperatures unchanged. Daily summaries under `daily-v6/`.
 
 ## NOAA history backfill
 `noaa-backfill` (at :00, :30, :50) walks back one UTC day at a time asking every LRGS server for older messages,

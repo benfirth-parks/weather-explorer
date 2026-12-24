@@ -214,3 +214,31 @@ test("feedback 20 Dec (3rd): temp low is the low station alone, no fallback", ()
   assert.deepEqual(rows.map((r) => r.tempUp), [-12, -13]);
   assert.equal(rows[1].tempAvg, -13); // the summary's mean still falls back
 });
+
+test("feedback 24 Dec: wind comes from the pair's wind station when the primary sends none; temperature still falls back", () => {
+  const prim = [rec(0, { airTempAvg: -4 }), rec(1, { snowHeight: 50 })];
+  const fb = [rec(0, { airTempAvg: -12, windSpeedAvg: 20, windDirAvg: 90 }), rec(1, { airTempAvg: -13, windSpeedAvg: 30 })];
+  const wind = [rec(0, { windSpeedAvg: 35, windDirAvg: 200, windSpeedGust: 50 }), rec(1, { windSpeedAvg: 36, windDirAvg: 210 })];
+  const rows = buildPairRows(prim, [], T0, T0 + 2 * HOUR_MS, fb, { wind });
+  assert.deepEqual(rows.map((r) => r.wspd), [35, 36]);
+  assert.deepEqual(rows.map((r) => r.dir), [200, 210]);
+  assert.deepEqual(rows.map((r) => r.tempAvg), [-4, -13]);
+  assert.ok(rows.every((r) => r.fbWind));
+  assert.ok(!rows[0].fb);
+  assert.equal(rows[1].fb, true);
+});
+
+test("feedback 24 Dec: a primary wind reading still wins over the wind station", () => {
+  const prim = [rec(0, { windSpeedAvg: 10, windDirAvg: 5 })];
+  const wind = [rec(0, { windSpeedAvg: 35, windDirAvg: 200 })];
+  const [row] = buildPairRows(prim, [], T0, T0 + HOUR_MS, [], { wind });
+  assert.equal(row.wspd, 10);
+  assert.ok(!row.fbWind);
+});
+
+test("feedback 24 Dec: Simpson-Vermillion takes wind from Simpson Upper and fetches it", () => {
+  const p = PAIRS.find((x) => x.id === "simpson-vermillion");
+  assert.equal(p.wind, "fts-simpup");
+  assert.equal(p.fallback, "fts-vermillion");
+  assert.ok(pairStations(p).includes("fts-simpup"));
+});
