@@ -115,11 +115,13 @@ export function depthFilter() {
  * @param {number} fromMs first hour to return (rows before it are used only as lead-in)
  * @param {number} toMs   end, exclusive
  * @param {object[]} [fallback] records used for temp/wind/RH when the primary has none that hour
- * @param {object} [extra] other sources (lt-pairs.js): { precip, rh, temp2, hsAlt } record arrays, and
- *   snowScale: true to keep the primary's snow scale reading (SW, archived as newSnow) as `sw`
+ * @param {object} [extra] other sources (lt-pairs.js): { precip, rh, temp2, hsAlt, wind } record arrays, and
+ *   snowScale: true to keep the primary's snow scale reading (SW, archived as newSnow) as `sw`.
+ *   wind: when given, the wind fields use it in hours the primary sent none, in place of the fallback.
  */
 export function buildPairRows(primary, secondary, fromMs, toMs, fallback = [], extra = {}) {
   const P = byHour(primary), S = byHour(secondary), F = byHour(fallback);
+  const WF = extra.wind ? byHour(extra.wind) : F;
   const G = extra.precip ? byHour(extra.precip) : null, R = extra.rh ? byHour(extra.rh) : null;
   const T2 = extra.temp2 ? byHour(extra.temp2) : null, A = extra.hsAlt ? byHour(extra.hsAlt) : null;
   const hsAltFilter = depthFilter();
@@ -134,10 +136,16 @@ export function buildPairRows(primary, secondary, fromMs, toMs, fallback = [], e
   const hs2Filter = depthFilter();
   for (let t = start; t < end; t += HOUR_MS) {
     const p = P.get(t), s = S.get(t), f = F.get(t);
-    let usedFb = false;
+    let usedFb = false, usedWind = false;
     const pick = (field) => {
       const v = num(p?.[field]); if (v != null) return v;
       const w = num(f?.[field]); if (w != null) usedFb = true;
+      return w;
+    };
+    const windPick = (field) => {
+      const v = num(p?.[field]); if (v != null) return v;
+      const w = num(WF.get(t)?.[field]);
+      if (w != null) { if (WF === F) usedFb = true; else usedWind = true; }
       return w;
     };
     const tempAvg = pick("airTempAvg");
@@ -175,8 +183,8 @@ export function buildPairRows(primary, secondary, fromMs, toMs, fallback = [], e
       t,
       tempAvg, tempLow: hl("airTempMin"), tempHigh: hl("airTempMax"),
       rh: R ? num(R.get(t)?.relativeHumidity) : pick("relativeHumidity"),
-      wspd: pick("windSpeedAvg"), dir: pick("windDirAvg"),
-      mxSpd: pick("windSpeedGust"), mxDir: pick("windDirPeak"),
+      wspd: windPick("windSpeedAvg"), dir: windPick("windDirAvg"),
+      mxSpd: windPick("windSpeedGust"), mxDir: windPick("windDirPeak"),
       hsRaw, hs, hsFilled, dHs1: dHs1 == null ? null : r1(dHs1),
       errorHs: hs == null ? ERROR_HS_MARK : 0,
       hnFiltered: hnFiltered == null ? null : r1(hnFiltered),
@@ -195,6 +203,7 @@ export function buildPairRows(primary, secondary, fromMs, toMs, fallback = [], e
     if (row.mxDir == null && row.mxSpd != null && row.dir != null) { row.mxDir = row.dir; row.mxDirFromAvg = true; }
     if (tHlFromAvg) row.tHlFromAvg = true;
     if (usedFb) row.fb = true;
+    if (usedWind) row.fbWind = true;
     rows.push(row);
   }
   /* 24 h values, from the rows built above. */

@@ -122,7 +122,9 @@ export function renderAvailability(data, pair) {
   const hl = pct((r) => r.tHlFromAvg);
   if (hl) notes.push(`Temp high/low use the hourly mean for ${hl}% of ${data.resolution === 1 ? "hours" : "days"} (the station sends no min/max).`);
   const fb = pct((r) => r.fb);
-  if (fb && pair.fallback) notes.push(`Temperature or wind come from ${STATION_NAMES[pair.fallback] || pair.fallback} for ${fb}% of ${data.resolution === 1 ? "hours" : "days"}, when ${STATION_NAMES[pair.primary] || pair.primary} sent none.`);
+  if (fb && pair.fallback) notes.push(`${pair.wind ? "Temperature comes" : "Temperature or wind come"} from ${STATION_NAMES[pair.fallback] || pair.fallback} for ${fb}% of ${data.resolution === 1 ? "hours" : "days"}, when ${STATION_NAMES[pair.primary] || pair.primary} sent none.`);
+  const wfb = pair.wind ? pct((r) => r.fbWind) : 0;
+  if (wfb) notes.push(`Wind comes from ${STATION_NAMES[pair.wind] || pair.wind} for ${wfb}% of ${data.resolution === 1 ? "hours" : "days"}, when ${STATION_NAMES[pair.primary] || pair.primary} sent none.`);
   if (notes.length) box.appendChild(el("div", "lt-avail-note", notes.join(" ")));
   return box;
 }

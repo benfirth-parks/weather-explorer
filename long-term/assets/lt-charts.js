@@ -316,6 +316,7 @@ function pairNames(pair, rows) {
   return { hsName, hasHs, hasHs2, hs2Name: hasHs2 ? STATION_NAMES[pair.hs2] || pair.hs2 : null, gustDir, hasRain: hasAny(rows, "h2o1"), hasRh: hasAny(rows, "rh"),
     rainName: STATION_NAMES[pair.precip || pair.primary] || pair.precip || pair.primary,
     rhName: pair.rh ? STATION_NAMES[pair.rh] || pair.rh : null,
+    windName: pair.wind ? STATION_NAMES[pair.wind] || pair.wind : null,
     hasTemp2: !!pair.temp2 && hasAny(rows, "tempAvg2"), hasTempUp: !!pair.hs2 && hasAny(rows, "tempUp"), hasHsAlt: !!pair.hsAlt && hasAny(rows, "hsAlt"), hasSw: !!pair.snowScale && hasAny(rows, "sw") };
 }
 const rhSet = (rows, n, axis, extra = {}) => !n.hasRh ? [] : [line(n.rhName ? `RH ${n.rhName} (%)` : SERIES.rh.label, SERIES.rh.color, pts(rows, "rh"), axis, { borderWidth: 1.2, ...extra })];
@@ -439,7 +440,7 @@ function drawPanels(host, rows, data, pair, n, ctx, opts) {
 }
 
 const bounds = (data) => ({ from: data.from, to: data.to });
-const seasonSub = (n, res, view) => `${view === "pbi" ? "Temperatures, wind, RH, HS and 24 h change, H2O 1 h and 24 h totals, filtered new snow" : "Snow, temperature, wind and precipitation on one time axis"} · ${resText(res)}${n.hasHs ? ` · HS from ${n.hsName}` : ""}${n.hs2Name ? `, HS_2 from ${n.hs2Name}` : ""}${n.rainName !== n.hsName ? ` · precip from ${n.rainName}` : ""}. ${HINT}`;
+const seasonSub = (n, res, view) => `${view === "pbi" ? "Temperatures, wind, RH, HS and 24 h change, H2O 1 h and 24 h totals, filtered new snow" : "Snow, temperature, wind and precipitation on one time axis"} · ${resText(res)}${n.hasHs ? ` · HS from ${n.hsName}` : ""}${n.hs2Name ? `, HS_2 from ${n.hs2Name}` : ""}${n.rainName !== n.hsName ? ` · precip from ${n.rainName}` : ""}${n.windName ? ` · wind from ${n.windName}` : ""}. ${HINT}`;
 
 /* Season TimeGraph, Hx TimeGraph (and the graphs on the DataTable tabs). */
 function timeGraph(host, data, pair, ctx, { title, table }) {

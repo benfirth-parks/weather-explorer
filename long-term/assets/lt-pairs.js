@@ -11,14 +11,16 @@
    Tables (Ben, 20 Dec 2026, second batch): temp low = the low station, temp high = the high (HS_2)
    station, temp valley = the valley-bottom station.
    snowScale: the primary's snow scale (Sunshine's AB Env "SW", water equivalent in mm).
+   wind: the station wind comes from in hours the primary sent none, in place of the fallback (Ben, 24 Dec 2026:
+     Simpson Upper's wind, not Vermillion's; Simpson Lower sends no wind). Temperature and RH still use the fallback.
    To confirm with Ben against the Azure table names (Phase 1 PR). */
 export const PAIRS = [
   { id: "bow-vulture",        name: "Bow-Vulture",        primary: "fts-bowsummit", hs2: "fts-vulture", fallback: "fts-vulture", precip: "fts-bowprecip", hsAlt: "fts-bowprecip" },
-  { id: "simpson-vermillion", name: "Simpson-Vermillion", primary: "fts-simplo",    hs2: "fts-simpup",  fallback: "fts-vermillion", precip: "fts-vermillion", temp2: "fts-vermillion" },
+  { id: "simpson-vermillion", name: "Simpson-Vermillion", primary: "fts-simplo",    hs2: "fts-simpup",  fallback: "fts-vermillion", precip: "fts-vermillion", temp2: "fts-vermillion", wind: "fts-simpup" },
   { id: "sunshine-lookout",   name: "Sunshine-Lookout",   primary: "fts-sunshine",  hs2: "fts-lookout", fallback: "fts-lookout", rh: "fts-lookout", snowScale: true },
   { id: "stanley-whymper",    name: "Stanley-Whymper",    primary: "fts-stanley",   hs2: "fts-whymper", fallback: "fts-whymper" },
   { id: "bosworth",           name: "Bosworth",           primary: "fts-boslo",     hs2: "fts-bosup",   fallback: "fts-bosup" },
   { id: "boulder",            name: "Boulder",            primary: "fts-boulder",   hs2: null,          fallback: null, valley: true }
 ];
 export const pairById = (id) => PAIRS.find((p) => p.id === id) || null;
-export const pairStations = (p) => [p.primary, p.hs2, p.fallback, p.precip, p.rh, p.temp2, p.hsAlt].filter((x, i, a) => x && a.indexOf(x) === i);
+export const pairStations = (p) => [p.primary, p.hs2, p.fallback, p.precip, p.rh, p.temp2, p.hsAlt, p.wind].filter((x, i, a) => x && a.indexOf(x) === i);
