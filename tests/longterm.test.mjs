@@ -242,3 +242,12 @@ test("feedback 24 Dec: Simpson-Vermillion takes wind from Simpson Upper and fetc
   assert.equal(p.fallback, "fts-vermillion");
   assert.ok(pairStations(p).includes("fts-simpup"));
 });
+
+test("a daily bucket's HN24 is the 24 h sum at its last hour, not the largest in the day (25 Dec feedback)", () => {
+  // 00:00 MT starts at 06:00 UTC on the site clock (UTC-6), so one day = 24 rows from T0 = 6 h.
+  const start = 6 * HOUR_MS;
+  // Hand-checked: the rolling 24 h sum is 7 at every hour except 05:00, where a storm lifts it to 30.
+  const day = Array.from({ length: 24 }, (_, h) => ({ t: start + h * HOUR_MS, hnFiltered: 0, hn24Filtered: h === 5 ? 30 : 7 }));
+  const [d] = smoothRows(day, 24);
+  assert.equal(d.hn24Filtered, 7);
+});
