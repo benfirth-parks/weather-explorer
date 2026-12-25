@@ -281,7 +281,9 @@ export function smoothRows(rows, stepHours) {
     if (x.tempLow != null) b.tempLow = b.tempLow == null ? x.tempLow : Math.min(b.tempLow, x.tempLow);
     if (x.tempHigh != null) b.tempHigh = b.tempHigh == null ? x.tempHigh : Math.max(b.tempHigh, x.tempHigh);
     if (x.mxSpd != null && (b.mxSpd == null || x.mxSpd > b.mxSpd)) { b.mxSpd = x.mxSpd; b.mxDir = x.mxDir ?? x.dir ?? null; b.mxDirFromAvg = x.mxDir == null || !!x.mxDirFromAvg; }
-    if (x.hn24Filtered != null) b.hn24 = b.hn24 == null ? x.hn24Filtered : Math.max(b.hn24, x.hn24Filtered);
+    /* HN24 filt on a bucket row is the 24 h sum ending at its last hour (rows are oldest first), not the
+       largest 24 h sum seen in the bucket (Ben's feedback, 25 Dec 2026). */
+    if (x.hn24Filtered != null) b.hn24 = x.hn24Filtered;
     if (x.h2o24) b.h2o24 = (b.h2o24 || 0) + x.h2o24;
     if (x.h2oTotal != null) b.h2oTotal = x.h2oTotal;
     if (x.dir != null) {
