@@ -27,10 +27,6 @@ const isDark = () => {
 const shade = (pair) => (isDark() ? pair.dark : pair.light);
 /* Axis accents: "snow" for the HS (cm) axis, "wind" for the km/h axis that carries the wind class lines. */
 const ACCENTS = { snow: SNOW_AXIS, wind: WIND_REFERENCE };
-function timeUnit(spanMs) {
-  const d = spanMs / 86_400_000;
-  return d <= 2 ? "hour" : d <= 45 ? "day" : d <= 200 ? "week" : "month";
-}
 const line = (label, color, data, yAxisID, extra = {}) => ({
   label, data, yAxisID, borderColor: color, backgroundColor: color, borderWidth: 1.8,
   pointRadius: 0, pointHoverRadius: 3, tension: 0, spanGaps: false, ...extra
@@ -268,7 +264,6 @@ function syncGroup() {
 /* A time graph. scales: { id: { title, accent, secondary, hidden, step, opts } }. */
 function timeChart(slot, rows, datasets, scales, legendKey, defaultHidden, ctx, bounds, sync) {
   const c = themeColours();
-  const span = (bounds?.to ?? rows[rows.length - 1]?.t ?? 0) - (bounds?.from ?? rows[0]?.t ?? 0);
   const axis = (title, color, extra = {}) => ({
     position: "right", display: "auto", title: { display: true, text: title, color, font: FONT },
     ticks: { color, font: FONT }, grid: { color: c.grid }, ...extra
@@ -293,7 +288,7 @@ function timeChart(slot, rows, datasets, scales, legendKey, defaultHidden, ctx, 
         }
       },
       scales: {
-        x: { type: "time", min: bounds?.from ?? rows[0]?.t, max: bounds?.to ?? rows[rows.length - 1]?.t, time: { unit: timeUnit(span) }, ticks: { color: c.text, font: FONT }, grid: { color: c.grid } },
+        x: { type: "time", min: bounds?.from ?? rows[0]?.t, max: bounds?.to ?? rows[rows.length - 1]?.t, time: { unit: "hour" }, ticks: { color: c.text, font: FONT, autoSkip: false }, grid: { color: c.grid } },
         ...built
       }
     }
