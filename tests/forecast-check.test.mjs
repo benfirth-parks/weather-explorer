@@ -35,6 +35,12 @@ test('forecast check: a model with a missing hour is left out, not counted low',
   assert.equal(d.models[0].mm, null);
   assert.deepEqual(d.range, {min: 24, max: 24});
 });
+test('forecast check: a model stuck at zero while the others are wet is left out', () => {
+  const [d] = checkStation(gauge(() => 0.1), answer(k => (k === 3 ? 0 : 0.1)), NOW);
+  assert.equal(d.models[3].mm, null);
+  assert.deepEqual(d.range, {min: 2.4, max: 2.4});
+  assert.equal(checkStation(gauge(() => 0), answer(() => 0), NOW)[0].models[3].mm, 0); // dry everywhere
+});
 test('forecast check: gaps, a gauge that is not reporting and no archive give no measured value', () => {
   const some = answer(() => 0.2);
   const gaps = checkStation(gauge(() => 0.1, x => x > END - 8 * HOUR), some, NOW);

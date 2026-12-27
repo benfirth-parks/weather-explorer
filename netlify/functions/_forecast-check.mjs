@@ -58,10 +58,22 @@ export function verdict(measured, range) {
   return "within";
 }
 
+/* Open-Meteo answers an unbroken row of zeros for some model and place pairs (GFS at Pika Run, Dec 2026). A model
+   with nothing at all over the whole fetch, while the others average DEAD_MODEL_MM or more, is left out. */
+export const DEAD_MODEL_MM = 5;
+function dropDeadModels(models) {
+  const totals = models.map((m) => sum(m.points));
+  return models.map((m, i) => {
+    const others = totals.filter((_, k) => k !== i && models[k].points.length);
+    const mean = others.reduce((a, b) => a + b, 0) / (others.length || 1);
+    return totals[i] === 0 && mean >= DEAD_MODEL_MM ? { ...m, points: [] } : m;
+  });
+}
+
 /* The station's days, newest first. `observations` null: its archive could not be read. */
 export function checkStation(observations, answer, now) {
   const end = lastSeven(now), first = end - CHECK_DAYS * DAY;
-  const models = CHECK_MODELS.map((m) => ({ name: m.name, points: modelPoints(answer, m.id) }));
+  const models = dropDeadModels(CHECK_MODELS.map((m) => ({ name: m.name, points: modelPoints(answer, m.id) })));
   const records = cleanGaugeSpikes(observations || []);
   const gauge = hourlyGauge(records, first - HOUR, end);
   const rdps = models.find((m) => m.name === "RDPS").points;

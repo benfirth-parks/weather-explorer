@@ -3,7 +3,7 @@
 const host = document.getElementById('forecastCheckBody');
 const DAY = 24 * 3600000;
 const REASON = {offline: 'Gauge not reporting', gaps: 'Gauge has gaps', unavailable: 'No station data'};
-const VERDICT = {above: 'More than forecast', below: 'Less than forecast', within: 'As forecast'};
+const VERDICT = {above: 'Above the range', below: 'Below the range', within: 'Within the range'};
 
 const el = (tag, props = {}, ...kids) => {
   const node = Object.assign(document.createElement(tag), props);
