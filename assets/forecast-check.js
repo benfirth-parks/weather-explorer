@@ -62,6 +62,8 @@ if (host) {
 .fc-scroll{overflow-x:auto}
 .fc-table{width:100%;font-variant-numeric:tabular-nums}
 .fc-table th,.fc-table td{white-space:nowrap}
+.fc-table tbody th{text-transform:none;letter-spacing:0;color:inherit;font-weight:500;font-size:inherit;text-align:left;white-space:normal;min-width:7rem}
+.fc-table tbody tr:last-child th{border-bottom:0}
 .fc-when{margin:0 0 var(--space-2);font-weight:600;font-size:var(--text-sm)}
 .fc-week{margin-top:var(--space-3)}
 .fc-week summary{cursor:pointer;font-size:var(--text-sm);font-weight:600;padding:var(--space-2) 0}
