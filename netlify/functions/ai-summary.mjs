@@ -1,31 +1,29 @@
 /* GET /api/ai-summary
    Returns { summary, generated_at, cached, model, station_count }.
 
-   Uses Netlify Blobs as a 30-minute cache so we don't hit the Perplexity API
+   Uses Netlify Blobs as a 30-minute cache so we don't hit the Claude API
    on every page load. Force a refresh with ?refresh=1.
 
    Env vars required:
-     PPLX_API_KEY        - your Perplexity API key (from perplexity.ai/account/api)
-     PPLX_MODEL          - (optional) defaults to "sonar"
+     CLAUDE_API_KEY      - Anthropic API key (see _claude.mjs)
+     CLAUDE_MODEL        - (optional) defaults to "claude-haiku-5-5"
      AI_SUMMARY_TTL_SEC  - (optional) cache TTL in seconds, defaults to 1800
 
-   Uses the Perplexity Sonar chat completions endpoint (OpenAI-compatible
-   shape). Web search is disabled because we already hand the model the full
-   station snapshot — no retrieval needed. */
+   Uses Claude Haiku without web search, because we already hand the model the
+   full station snapshot — no retrieval needed. */
 
 import { getStore } from "@netlify/blobs";
 import { fetchBackCheck } from "./_rdps.mjs";
 import { HN_GAUGE_CHECK_IDS } from "../../assets/pair-comparison-data.js";
 import { bandRows, bandTableMarkdown, buildSnapshot, headlineSnapshot, SYSTEM_PROMPT } from "./_ai-summary.mjs";
 import { inversionNoteMarkdown } from "../../assets/inversion.js";
+import { askClaude, DEFAULT_MODEL } from "./_claude.mjs";
 import { readArchive, selectHours } from "./_weather-archive.mjs";
 import { SNOW_PAIRS, SNOW_PAIR_HOURS, snowFigures, snowPairsMarkdown } from "./_snow-pairs.mjs";
 
-const CACHE_STORE = "rockies-weather-ai-summary-v15"; /* v15: inversion note no longer graded slight / significant */
+const CACHE_STORE = "rockies-weather-ai-summary-v16"; /* v16: headline written by Claude Haiku */
 const CACHE_KEY = "latest.json";
 const DEFAULT_TTL_SEC = 30 * 60;
-const DEFAULT_MODEL = "sonar";
-const PPLX_ENDPOINT = "https://api.perplexity.ai/v1/sonar";
 
 function json(body, init = {}) {
   return new Response(JSON.stringify(body), {
@@ -82,49 +80,36 @@ export default async (request) => {
       }
     }
 
-    if (!process.env.PPLX_API_KEY) {
-      return json({ error: "Missing PPLX_API_KEY env var" }, { status: 500 });
+    if (!process.env.CLAUDE_API_KEY) {
+      return json({ error: "Missing CLAUDE_API_KEY env var" }, { status: 500 });
     }
 
     /* All Banff stations feed the band table; the valley fire stations are
        kept out of what the AI headline sees (see SUMMARY_EXCLUDED_IDS). */
     const snapshot = await buildSnapshot({ hours: 24 });
     const headline = headlineSnapshot(snapshot);
-    const model = process.env.PPLX_MODEL || DEFAULT_MODEL;
+    const model = process.env.CLAUDE_MODEL || DEFAULT_MODEL;
 
     const userContent = `Write the one-sentence headline for the last 24 hours of weather actuals across all stations below. Follow every rule in your system prompt.\n\nSnapshot JSON:\n\`\`\`json\n${JSON.stringify(headline, null, 2)}\n\`\`\``;
 
-    const pplxResponse = await fetch(PPLX_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${process.env.PPLX_API_KEY}`,
-        "Content-Type": "application/json",
-        "Accept": "application/json"
-      },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user",   content: userContent }
-        ],
-        max_tokens: 120,
-        temperature: 0.2,
-        disable_search: true
-      })
+    const reply = await askClaude({
+      apiKey: process.env.CLAUDE_API_KEY,
+      model,
+      system: SYSTEM_PROMPT,
+      messages: [{ role: "user", content: userContent }],
+      maxTokens: 200
     });
 
-    if (!pplxResponse.ok) {
-      const errBody = await pplxResponse.text();
-      console.error(`Perplexity API ${pplxResponse.status}:`, errBody);
+    if (!reply.ok) {
+      console.error(`Claude API ${reply.status}:`, reply.detail);
       return json({
         error: "AI provider error",
-        status: pplxResponse.status,
-        details: errBody.slice(0, 500)
+        status: reply.status,
+        details: reply.detail.slice(0, 500)
       }, { status: 502 });
     }
 
-    const data = await pplxResponse.json();
-    const summaryText = (data?.choices?.[0]?.message?.content || "").trim();
+    const summaryText = reply.text;
 
     if (!summaryText) {
       return json({ error: "Empty summary from model" }, { status: 502 });
@@ -155,7 +140,7 @@ export default async (request) => {
       station_count: snapshot.station_count,
       temperature_inversion: snapshot.temperature_inversion,
       model,
-      usage: data?.usage,
+      usage: reply.usage,
       cached: false
     };
 

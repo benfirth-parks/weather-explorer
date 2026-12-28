@@ -13,7 +13,7 @@ the two of them "the sites that collect weather actuals", and changes often appl
 - `index.html` (desktop) and `mobile.html`, with shared assets in `assets/`
 - Netlify Functions in `netlify/functions/`, multi-year archive in Netlify Blobs (`rockies-weather-archive-v1`)
 - Refresh layers: Netlify schedule, GitHub Actions half-hourly fallback (`.github/workflows/`), cron-job.org, inline repair
-- Cached AI summary: 30 min cache, 110-word ceiling
+- Cached AI summary: 30 min cache, 110-word ceiling. Headline and chat box use Claude Haiku (`_claude.mjs`, env var `CLAUDE_API_KEY`), Perplexity until Dec 2026
 
 ## Long-term tool (`/long-term/`)
 Web rebuild of the "FTS Data Visitor Safety v3" Power BI report (Ben, 19 Dec 2026), same archive data
