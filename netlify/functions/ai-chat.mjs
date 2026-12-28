@@ -9,11 +9,12 @@
    Blobs (rockies-weather-ai-chat-ratelimit-v1). No login required.
 
    Environment:
-     PPLX_API_KEY        required   Perplexity API key
-     PPLX_CHAT_MODEL     optional   defaults to "sonar"
+     CLAUDE_API_KEY      required   Anthropic API key (see _claude.mjs)
+     CLAUDE_CHAT_MODEL   optional   defaults to "claude-haiku-5-5"
 */
 
 import { getStore } from "@netlify/blobs";
+import { askClaude, DEFAULT_MODEL } from "./_claude.mjs";
 import { buildSnapshot, DEFAULT_GROUPS } from "./_ai-summary.mjs";
 
 const RATE_STORE  = "rockies-weather-ai-chat-ratelimit-v1";
@@ -121,9 +122,9 @@ export default async (req) => {
     return jsonResponse({ error: "Method not allowed. POST a JSON body with { question, history? }." }, 405);
   }
 
-  const apiKey = process.env.PPLX_API_KEY;
+  const apiKey = process.env.CLAUDE_API_KEY;
   if (!apiKey) {
-    return jsonResponse({ error: "Server not configured: PPLX_API_KEY missing." }, 500);
+    return jsonResponse({ error: "Server not configured: CLAUDE_API_KEY missing." }, 500);
   }
 
   let body;
@@ -167,7 +168,6 @@ export default async (req) => {
   /* Compose the user turn. Snapshot goes in the SAME turn as the question
      so the model sees them together; prior turns are relayed verbatim. */
   const messages = [
-    { role: "system", content: SYSTEM_PROMPT },
     ...history,
     {
       role: "user",
@@ -179,38 +179,23 @@ User question: ${question}`
     }
   ];
 
-  const model = process.env.PPLX_CHAT_MODEL || "sonar";
+  const model = process.env.CLAUDE_CHAT_MODEL || DEFAULT_MODEL;
 
-  let pplxRes;
+  let reply;
   try {
-    pplxRes = await fetch("https://api.perplexity.ai/v1/sonar", {
-      method: "POST",
-      headers: {
-        "authorization": `Bearer ${apiKey}`,
-        "content-type": "application/json"
-      },
-      body: JSON.stringify({
-        model,
-        messages,
-        max_tokens: 240,
-        temperature: 0.2,
-        disable_search: true
-      })
-    });
+    reply = await askClaude({ apiKey, model, system: SYSTEM_PROMPT, messages, maxTokens: 400 });
   } catch (err) {
-    return jsonResponse({ error: `Perplexity request failed: ${err?.message || err}` }, 502);
+    return jsonResponse({ error: `Claude request failed: ${err?.message || err}` }, 502);
   }
 
-  if (!pplxRes.ok) {
-    const detail = await pplxRes.text().catch(() => "");
+  if (!reply.ok) {
     return jsonResponse({
-      error: `Perplexity API returned ${pplxRes.status}`,
-      detail: detail.slice(0, 300)
+      error: `Claude API returned ${reply.status}`,
+      detail: reply.detail.slice(0, 300)
     }, 502);
   }
 
-  const data = await pplxRes.json().catch(() => null);
-  const answer = data?.choices?.[0]?.message?.content?.trim();
+  const answer = reply.text;
   if (!answer) {
     return jsonResponse({ error: "Empty response from model." }, 502);
   }
@@ -220,7 +205,7 @@ User question: ${question}`
     model,
     generated_at: new Date().toISOString(),
     rate: { remaining: rate.remaining, resetAt: rate.resetAt },
-    usage: data?.usage ?? null
+    usage: reply.usage
   });
 };
 
