@@ -85,15 +85,13 @@ export async function readHistory(stationId, fromMs, toMs) {
 
 /* Copy last year's records from the hot archive into history once the year
    is complete (after Jan 3 UTC, so the sync overlap has settled). Runs on
-   every sync but only writes when the year file does not exist yet. */
-async function freezeCompletedYear(stationId, observations) {
-  const now = new Date();
-  const year = now.getUTCFullYear() - 1;
-  if (now.getTime() < Date.UTC(year + 1, 0, 3)) return null;
-  const store = archiveStore();
-  const key = historyKey(stationId, year);
-  const existing = await store.getMetadata(key);
-  if (existing) return null;
+   every sync but only writes until the year file is marked frozen. A file
+   that an import had already started is merged with, not taken as done. */
+export async function freezeCompletedYear(stationId, observations, { now = Date.now(), store = updateStore(), ...opts } = {}) {
+  const year = new Date(now).getUTCFullYear() - 1;
+  if (now < Date.UTC(year + 1, 0, 3)) return null;
+  const existing = await store.getMetadata(historyKey(stationId, year));
+  if (existing?.metadata?.frozen) return null;
   const start = Date.UTC(year, 0, 1);
   const end = Date.UTC(year + 1, 0, 1);
   const rows = observations.filter((r) => {
@@ -101,11 +99,19 @@ async function freezeCompletedYear(stationId, observations) {
     return t >= start && t < end;
   });
   if (!rows.length) return null;
-  await store.setJSON(key, {
-    stationId, year, source: "hot-archive-freeze",
-    frozenAt: now.toISOString(), observationCount: rows.length, observations: rows
-  }, { onlyIfNew: true });
-  return rows.length;
+  const doc = await updateHistory(stationId, year, (started) => {
+    const byTs = new Map();
+    for (const rec of [...(started?.observations || []), ...rows]) {
+      const k = new Date(rec.measurementDateTime).toISOString();
+      byTs.set(k, combine(byTs.get(k), { ...rec, measurementDateTime: k }));
+    }
+    const all = [...byTs.values()].sort((x, z) => new Date(x.measurementDateTime) - new Date(z.measurementDateTime));
+    return {
+      ...started, stationId, year, source: "hot-archive-freeze",
+      frozenAt: new Date(now).toISOString(), observationCount: all.length, observations: all
+    };
+  }, { store, ...opts, metadata: { frozen: true } });
+  return doc.observationCount;
 }
 
 /* Thin a record series to fixed buckets of `stepHours` for long windows so
@@ -425,54 +431,94 @@ export function mergeAndPrune(existing, incoming) {
   return [...byTimestamp.values()].sort((a, b) => new Date(a.measurementDateTime) - new Date(b.measurementDateTime));
 }
 
-async function saveArchive(stationId, observations, extra = {}) {
-  const archive = {
-    archiveVersion: 1,
-    stationId,
-    retainedYears: 3,
-    lastSyncedAt: new Date().toISOString(),
-    observationCount: observations.length,
-    ...extra,
-    observations
-  };
-  await archiveStore().setJSON(archiveKey(stationId), archive);
-  return archive;
+/* Read, change and save one station's archive as a single step. The hourly sync, a page visit that finds the
+   archive stale, the GitHub fallback and the NOAA backfill can all work on the same file. The save only goes
+   through if the file is still the version that was read; otherwise it is read again and `change` runs on the
+   newer copy, so no writer drops records another one has just added. Needs @netlify/blobs 10 or later: older
+   versions ignore onlyIfMatch and onlyIfNew without saying so.
+   `change(archive)` returns { observations, extra } and may run more than once. */
+const updateStore = () => getStore({ name: STORE_NAME, consistency: "strong" });
+export async function updateArchive(stationId, change, { store = updateStore(), tries = 6, waitMs = 150 } = {}) {
+  for (let attempt = 1; ; attempt += 1) {
+    const got = await store.getWithMetadata(archiveKey(stationId), { type: "json" });
+    const current = got?.data && Array.isArray(got.data.observations)
+      ? got.data
+      : { stationId, observations: [], lastSyncedAt: null, retainedYears: 3 };
+    const { observations, extra = {} } = await change(current);
+    const next = {
+      archiveVersion: 1,
+      stationId,
+      retainedYears: 3,
+      lastSyncedAt: new Date().toISOString(),
+      observationCount: observations.length,
+      ...extra,
+      observations
+    };
+    const saved = await store.setJSON(archiveKey(stationId), next, got?.etag ? { onlyIfMatch: got.etag } : { onlyIfNew: true });
+    if (saved?.modified) return next;
+    if (attempt >= tries) throw new Error(`Archive ${stationId} kept changing; not saved after ${tries} tries`);
+    await new Promise((resolve) => setTimeout(resolve, waitMs * 2 ** (attempt - 1) * (0.5 + Math.random())));
+  }
+}
+
+/* The same for a yearly history file; `change(doc)` gets null when there is none and returns the new document. */
+async function updateHistory(stationId, year, change, { store = updateStore(), tries = 6, waitMs = 150, metadata: extraMetadata } = {}) {
+  const key = historyKey(stationId, year);
+  for (let attempt = 1; ; attempt += 1) {
+    const got = await store.getWithMetadata(key, { type: "json" });
+    const next = change(got?.data ?? null);
+    if (!next) return null;
+    const metadata = { ...got?.metadata, ...extraMetadata };
+    const saved = await store.setJSON(key, next, { metadata, ...(got?.etag ? { onlyIfMatch: got.etag } : { onlyIfNew: true }) });
+    if (saved?.modified) return next;
+    if (attempt >= tries) throw new Error(`History ${stationId} ${year} kept changing; not saved after ${tries} tries`);
+    await new Promise((resolve) => setTimeout(resolve, waitMs * 2 ** (attempt - 1) * (0.5 + Math.random())));
+  }
 }
 
 /* Merges NOAA records fetched outside the hourly sync (the history backfill, _noaa-history.mjs) into a station's
    archive, with the same feed priority. Records older than the hot archive's 3 years go to the yearly history
    file instead, merged with what it holds. */
-export async function mergeNoaaRecords(stationId, records) {
+export async function mergeNoaaRecords(stationId, records, opts = {}) {
   if (!records.length) return { added: 0 };
-  const cutoff = Date.now() - RETENTION_MS;
-  const hot = records.filter((r) => new Date(r.measurementDateTime).getTime() >= cutoff);
-  const old = records.filter((r) => new Date(r.measurementDateTime).getTime() < cutoff);
+  const now = Date.now();
+  const cutoff = now - RETENTION_MS;
+  const time = (r) => new Date(r.measurementDateTime).getTime();
+  const hot = records.filter((r) => time(r) >= cutoff);
   let added = 0;
   if (hot.length) {
-    const archive = await readArchive(stationId);
-    const before = archive.observations.length;
-    const observations = mergeAndPrune(archive.observations, hot);
-    const { observations: _o, observationCount: _c, ...rest } = archive;
-    await saveArchive(stationId, observations, { ...rest, lastNoaaBackfillAt: new Date().toISOString() });
-    added += observations.length - before;
+    await updateArchive(stationId, (archive) => {
+      const observations = mergeAndPrune(archive.observations, hot);
+      added = observations.length - archive.observations.length;
+      const { observations: _o, observationCount: _c, ...rest } = archive;
+      return { observations, extra: { ...rest, lastNoaaBackfillAt: new Date().toISOString() } };
+    }, opts);
   }
+  /* Records older than the hot archive go to the yearly file. So do records of a finished year that is still in
+     the hot archive once its file has been frozen (3 January), or they would be missing from the permanent copy. */
   const byYear = new Map();
-  for (const r of old) {
+  for (const r of records) {
     const y = new Date(r.measurementDateTime).getUTCFullYear();
+    if (time(r) >= cutoff && y >= new Date(now).getUTCFullYear()) continue;
     if (!byYear.has(y)) byYear.set(y, []);
     byYear.get(y).push(r);
   }
   for (const [year, rows] of byYear) {
-    const key = historyKey(stationId, year);
-    const doc = (await archiveStore().get(key, { type: "json" })) || { stationId, year, source: "noaa-backfill", observations: [] };
-    const byTs = new Map();
-    for (const rec of [...doc.observations, ...rows]) {
-      const k = new Date(rec.measurementDateTime).toISOString();
-      byTs.set(k, combine(byTs.get(k), { ...rec, measurementDateTime: k }));
-    }
-    const observations = [...byTs.values()].sort((a, b) => new Date(a.measurementDateTime) - new Date(b.measurementDateTime));
-    added += observations.length - doc.observations.length;
-    await archiveStore().setJSON(key, { ...doc, observationCount: observations.length, observations });
+    const old = rows.filter((r) => time(r) < cutoff);
+    let grew = 0;
+    await updateHistory(stationId, year, (doc) => {
+      if (!doc && !old.length) return null; // not frozen yet: the freeze will take these from the hot archive
+      const base = doc || { stationId, year, source: "noaa-backfill", observations: [] };
+      const byTs = new Map();
+      for (const rec of [...base.observations, ...(doc ? rows : old)]) {
+        const k = new Date(rec.measurementDateTime).toISOString();
+        byTs.set(k, combine(byTs.get(k), { ...rec, measurementDateTime: k }));
+      }
+      const observations = [...byTs.values()].sort((x, z) => new Date(x.measurementDateTime) - new Date(z.measurementDateTime));
+      grew = old.length ? observations.length - base.observations.length : 0; // hot records are counted above
+      return { ...base, observationCount: observations.length, observations };
+    }, opts);
+    added += grew;
   }
   return { added };
 }
@@ -497,22 +543,24 @@ export async function syncStation(stationId, seedHours = INITIAL_SEED_HOURS, noa
       console.warn(JSON.stringify({ event: "fts-fetch-failed", stationId, error: ftsError }));
     }
   }
-  let observations = mergeAndPrune(archive.observations, [...incoming, ...noaa]);
   let backup = [];
   try {
-    backup = await fetchBackup(stationId, observations);
-    if (backup.length) observations = mergeAndPrune(observations, backup);
+    backup = await fetchBackup(stationId, mergeAndPrune(archive.observations, [...incoming, ...noaa]));
   } catch (err) {
     console.warn(JSON.stringify({ event: "avcan-backup-failed", stationId, error: err?.message || String(err) }));
   }
-  const saved = await saveArchive(stationId, observations, {
-    lastFtsRequestStart: start.toISOString(),
-    lastFtsRecordCount: incoming.length,
-    lastNoaaRecordCount: noaa.length,
-    lastBackupRecordCount: backup.length
-  });
+  // The feeds are fetched; merge them into whatever the archive holds by now.
+  const saved = await updateArchive(stationId, (current) => ({
+    observations: mergeAndPrune(mergeAndPrune(current.observations, [...incoming, ...noaa]), backup),
+    extra: {
+      lastFtsRequestStart: start.toISOString(),
+      lastFtsRecordCount: incoming.length,
+      lastNoaaRecordCount: noaa.length,
+      lastBackupRecordCount: backup.length
+    }
+  }));
   try {
-    await freezeCompletedYear(stationId, observations);
+    await freezeCompletedYear(stationId, saved.observations);
   } catch (err) {
     console.warn(JSON.stringify({ event: "history-freeze-failed", stationId, error: err?.message || String(err) }));
   }
