@@ -4,19 +4,19 @@
    The source is a static site without CORS headers, so /api/awsome reads it server side:
      dcfg/operational.json                         -> {date: "YYYY-MM-DDTHH:00:00"} = the current model time
      <source>/geojson/<YYYY-MM-DD_HH-00-00>.<A>.json  for A in F (flat) and N, E, S, W (38 deg slopes);
-        features[].properties.location, .snowpack.hs, .snowpack.Punstable {value, depth (cm below surface),
+        features[].properties.location, .snowpack.hs, .snowpack.sk38_ccl {value, depth (cm below surface),
         grainType, instabilityDrivenBy}, .weather {hn24, ta, dw24_sector}
      nivix/xs?file=/opt/awsome/<source>/xsnowpack.zarr&location=..&inclination=0&azimuth=0&params=..
         -> {time: [unix s], hs: [cm], tops: [[layer top heights, cm above ground, bottom up]],
-            params: {grainshape, hardness (F=1 .. I=6), temperature (C), punstable, layer_of_interest (0|1): [[...]]}}
-   Punstable is the probability that a layer is unstable (Mayer et al. 2022); 0.77 is the usual threshold. */
+            params: {grainshape, hardness (F=1 .. I=6), temperature (C), sk38_ccl, layer_of_interest (0|1): [[...]]}}
+   SK38-CCL is the critical crack length over the crack length a skier can start on a 38 degree slope: under 1 is
+   unstable, 0 would release on its own; the site's class breaks are 0.30, 0.75 and 1.05. */
 
 export const AWSOME_SITE = 'https://snowpackbc.com';   // data source read by /api/awsome
 /* Where the panels' links send viewers: the Banff AWSOME dashboard (its data files need a login, so the
    data is still read from AWSOME_SITE). */
 export const AWSOME_LINK = 'https://banff.snowpackbc.com';
 export const ASPECTS = ['F', 'N', 'E', 'S', 'W'];
-export const PUNSTABLE_THRESHOLD = 0.77;
 /* Study plot (as in PAIR_PLOTS) -> AWSOME location. Simpson and Sunshine are not AWSOME stations, so they
    use a Banff grid cell (2.5 km). Simpson: the cell nearest Simpson Lower with the closest elevation. Sunshine:
    the cell nearest the Goat's Eye study plot and station at 51.08888, -115.75452 (Ben, 24 Nov 2026). */
@@ -33,12 +33,12 @@ export function stamp(date) {
 }
 const num = v => (Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
 
-/* One aspect file -> {pu, depth, grain, tag} for the location, or null. */
+/* One aspect file -> {ccl, depth, grain, tag} for the location, or null. */
 export function aspectSummary(geojson, location) {
   const f = (geojson?.features || []).find(x => x?.properties?.location === location);
-  const p = f?.properties?.snowpack?.Punstable;
+  const p = f?.properties?.snowpack?.sk38_ccl;
   if (!p || !Number.isFinite(p.value)) return null;
-  return {pu: num(p.value), depth: num(p.depth), grain: p.grainType || null, tag: p.instabilityDrivenBy || null};
+  return {ccl: num(p.value), depth: num(p.depth), grain: p.grainType || null, tag: p.instabilityDrivenBy || null};
 }
 export function weatherSummary(geojson, location) {
   const f = (geojson?.features || []).find(x => x?.properties?.location === location);
@@ -48,17 +48,17 @@ export function weatherSummary(geojson, location) {
 }
 
 /* nivix season record -> the flat-field profile at model time t (unix s): layers bottom up as
-   [top_cm, bottom_cm, grain, punstable|null, weak 0|1, hardness|null, temp_c|null]. */
+   [top_cm, bottom_cm, grain, sk38_ccl|null, weak 0|1, hardness|null, temp_c|null]. */
 export function profileAt(xs, t) {
   const times = xs?.time || [];
   let i = -1;
   for (let k = 0; k < times.length; k++) if (times[k] <= t) i = k;
   if (i < 0) return null;
   const P = xs.params || {}, at = k => P[k]?.[i] || [];
-  const tops = xs.tops?.[i] || [], g = at('grainshape'), pu = at('punstable'), wl = at('layer_of_interest'), hd = at('hardness'), tc = at('temperature');
+  const tops = xs.tops?.[i] || [], g = at('grainshape'), ccl = at('sk38_ccl'), wl = at('layer_of_interest'), hd = at('hardness'), tc = at('temperature');
   let bottom = 0;
   const layers = tops.map((top, j) => {
-    const row = [num(top), num(bottom), g[j] || null, Number.isFinite(pu[j]) ? num(pu[j]) : null, wl[j] ? 1 : 0, num(hd[j]), num(tc[j])];
+    const row = [num(top), num(bottom), g[j] || null, Number.isFinite(ccl[j]) ? num(ccl[j]) : null, wl[j] ? 1 : 0, num(hd[j]), num(tc[j])];
     bottom = top;
     return row;
   });
