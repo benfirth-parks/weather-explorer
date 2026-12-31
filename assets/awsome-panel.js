@@ -3,28 +3,31 @@ import {AWSOME_POINTS} from './awsome-data.js';
 
 /* Today's SnowpackBC AWSOME "Dry" profile, drawn in the paired pane beside the study-plot profile the
    way the AWSOME site's profile view draws it: (1) hand-hardness bars coloured by grain type with the
-   snow temperature, and (2) the same bars coloured by Punstable class with the Punstable curve.
+   snow temperature, and (2) the same bars coloured by SK38-CCL class with the SK38-CCL curve.
    Colours and class breaks follow the AWSOME (nivix) viewer. All data text is inserted as text.
    ?awsome=off hides it. */
 const NS = 'http://www.w3.org/2000/svg';
-/* Grain colours: the ICSSG colours the Banff Snowpack profile beside these panels uses (assets/plot-profile.js),
-   so one colour means one grain form across all three models. */
+/* Grain colours of the AWSOME dashboards (Horton et al. 2020), the same as assets/plot-profile.js uses, so one
+   colour means one grain form across all three models. */
 export const AWSOME_GRAIN = {
-  PP: ['#00ff00', 'Precipitation particles'], DF: ['#228b22', 'Decomposing and fragmented'], RG: ['#ffb6c1', 'Rounded grains'],
-  FC: ['#add8e6', 'Faceted crystals'], FCxr: ['#6495ed', 'Rounding faceted'], DH: ['#0000ff', 'Depth hoar'],
-  SH: ['#ff00ff', 'Surface hoar'], MF: ['#ff0000', 'Melt forms'], MFcr: ['#8b0000', 'Melt-freeze crust'], IF: ['#00ffff', 'Ice formation']
+  PP: ['#ffde00', 'Precipitation particles'], DF: ['#f1f501', 'Decomposing and fragmented'], RG: ['#ffccd9', 'Rounded grains'],
+  FC: ['#b2edff', 'Faceted crystals'], FCxr: ['#dacef4', 'Rounding faceted'], DH: ['#4678e8', 'Depth hoar'],
+  SH: ['#ee3a1d', 'Surface hoar'], MF: ['#d5ebb5', 'Melt forms'], MFcr: ['#addd8e', 'Melt-freeze crust'], IF: ['#a3ddbb', 'Ice formation']
 };
 const KEY_GRAINS = ['PP', 'DF', 'RG', 'FC', 'FCxr', 'DH', 'SH', 'MF', 'MFcr'];
-/* Punstable classes (EAWS breaks used by the AWSOME viewer: 0.70, 0.78, 0.85). */
-export const PU_CLASSES = [
-  {max: 0.7, color: '#a2e05a', label: '< 0.70'},
-  {max: 0.78, color: '#fff3a8', label: '0.70–0.78'},
-  {max: 0.85, color: '#f0a04b', label: '0.78–0.85'},
-  {max: Infinity, color: '#c9281f', label: '≥ 0.85'}
+/* SK38-CCL classes, as the AWSOME viewer breaks them (0.30, 0.75, 1.05). Low is unstable: under 1, the crack a
+   skier can start is long enough to spread. */
+export const CCL_CLASSES = [
+  {max: 0.3, color: '#c9281f', name: 'very poor', label: '≤ 0.30 very poor'},
+  {max: 0.75, color: '#f0a04b', name: 'poor', label: '0.30–0.75 poor'},
+  {max: 1.05, color: '#fff3a8', name: 'fair', label: '0.75–1.05 fair'},
+  {max: Infinity, color: '#a2e05a', name: 'rather stable', label: '> 1.05 rather stable'}
 ];
-export const puClass = p => PU_CLASSES.find(c => p < c.max) || PU_CLASSES.at(-1);
+export const cclClass = v => CCL_CLASSES.find(c => v <= c.max) || CCL_CLASSES.at(-1);
+const CCL_AXIS = 1.5; // the curve is cut off here
+const GRAIN_EDGE = 'rgba(60,60,60,.55)'; // thin outline, so the pale colours show on white
 const HARDNESS = ['', 'F', '4F', '1F', 'P', 'K', 'I'];
-const TEMP_COLOR = '#d9472b', PU_COLOR = '#e8891c';
+const TEMP_COLOR = '#d9472b', CCL_COLOR = '#e8891c';
 const clock = new Intl.DateTimeFormat('en-CA', {timeZone: 'Etc/GMT+6', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false});
 const requests = new Map();
 const MEMORY_MS = 10 * 60000;
@@ -64,8 +67,8 @@ function load(plot) {
 }
 
 /* One AWSOME Dry panel. Hardness runs I..F left to right along the top (bars grow from the right, fist
-   side); the bottom axis is snow temperature (mode 'grain', -30..0 C) or Punstable (mode 'punstable', 1..0),
-   both with zero on the right. */
+   side); the bottom axis is snow temperature (mode 'grain', -30..0 C) with zero on the
+   right, or SK38-CCL (mode 'sk38ccl', 0..1.5) with zero, the unstable end, on the left. */
 function drawDry(data, mode, yMax) {
   const {muted, grid, ink} = colors();
   const layers = data.profile.layers;
@@ -76,7 +79,7 @@ function drawDry(data, mode, yMax) {
   const svg = sv('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', class: 'plot-profile-svg awsome-dry',
     'aria-label': mode === 'grain'
       ? `AWSOME modelled profile at ${data.location}: hand hardness by grain type with snow temperature.`
-      : `AWSOME modelled profile at ${data.location}: hand hardness coloured by Punstable class with the Punstable curve.`});
+      : `AWSOME modelled profile at ${data.location}: hand hardness coloured by SK38-CCL class with the SK38-CCL curve.`});
   const text = (tx, ty, s, attrs = {}) => sv('text', {x: tx, y: ty, 'text-anchor': 'middle', fill: muted, 'font-size': 10, ...attrs}, s);
   const line = (x1, x2, y1, y2, stroke = grid, extra = {}) => sv('line', {x1, x2, y1, y2, stroke, 'stroke-width': 0.7, ...extra});
   svg.append(text(m.l + pw / 2, 11, 'Hand hardness', {fill: ink, 'font-size': 11}));
@@ -86,13 +89,13 @@ function drawDry(data, mode, yMax) {
   for (let i = 1; i <= 6; i++) svg.append(line(xh(i), xh(i), m.t, m.t + ph, grid, {'stroke-dasharray': '2 3'}), text(xh(i), m.t + 12, HARDNESS[i]));
   svg.append(sv('rect', {x: m.l, y: m.t, width: pw, height: ph, fill: 'none', stroke: grid}));
   for (const L of layers) {
-    const [top, bot, g, pu, weak, h] = L;
+    const [top, bot, g, ccl, weak, h] = L;
     const yt = y(Math.min(top, yMax)), yb = y(Math.max(0, bot)), hh = Math.max(0.6, yb - yt);
     const xl = xh(Number.isFinite(h) ? h : 1);
-    const fill = mode === 'grain' ? (AWSOME_GRAIN[g]?.[0] || '#999') : (pu === null ? '#2a2f38' : puClass(pu).color);
-    const r = sv('rect', {x: xl, y: yt, width: Math.max(1, x0 - xl), height: hh, fill, stroke: weak && mode === 'grain' ? ink : 'none', 'stroke-width': weak && mode === 'grain' ? 1 : 0});
+    const fill = mode === 'grain' ? (AWSOME_GRAIN[g]?.[0] || '#999') : (ccl === null ? '#c3c2b7' : cclClass(ccl).color);
+    const r = sv('rect', {x: xl, y: yt, width: Math.max(1, x0 - xl), height: hh, fill, stroke: weak && mode === 'grain' ? ink : GRAIN_EDGE, 'stroke-width': weak && mode === 'grain' ? 1.4 : 0.5});
     const tip = [`${bot}–${top} cm`, g ? `${AWSOME_GRAIN[g]?.[1] || 'Unclassified'} (${g})` : 'grain not given', `hardness ${HARDNESS[Math.round(h)] || '?'}`];
-    if (pu !== null) tip.push(`Punstable ${pu.toFixed(2)}`);
+    if (ccl !== null) tip.push(`SK38-CCL ${ccl.toFixed(2)} (${cclClass(ccl).name})`);
     if (Number.isFinite(L[6])) tip.push(`${L[6].toFixed(1)} °C`);
     if (weak) tip.push('persistent weak layer flag');
     r.append(sv('title', {}, tip.join(' · ')));
@@ -110,11 +113,12 @@ function drawDry(data, mode, yMax) {
     if (temps.length) pts.unshift([xt(temps[0][6]), y(0)]), pts.push([xt(temps.at(-1)[6]), y(temps.at(-1)[0])]);
     if (pts.length > 1) svg.append(sv('polyline', {points: pts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' '), fill: 'none', stroke: TEMP_COLOR, 'stroke-width': 2.2, 'stroke-linejoin': 'round'}));
   } else {
-    const xp = p => m.l + pw * (1 - p);
-    for (const v of [1, 0.75, 0.5, 0.25, 0]) svg.append(text(xp(v), m.t + ph + 13, String(v), {fill: PU_COLOR}));
-    svg.append(text(m.l + pw / 2, H - 6, 'Punstable', {fill: PU_COLOR, 'font-weight': 600}));
+    const xp = v => m.l + pw * Math.min(v, CCL_AXIS) / CCL_AXIS;
+    svg.append(line(xp(1), xp(1), m.t, m.t + ph, CCL_COLOR, {'stroke-dasharray': '4 3'}));
+    for (const v of [0, 0.5, 1, 1.5]) svg.append(text(xp(v), m.t + ph + 13, String(v), {fill: CCL_COLOR}));
+    svg.append(text(m.l + pw / 2, H - 6, 'SK38-CCL (under 1 = unstable)', {fill: CCL_COLOR, 'font-weight': 600}));
     for (const l of layers) if (l[3] !== null) pts.push([xp(l[3]), y((l[0] + l[1]) / 2)]);
-    if (pts.length > 1) svg.append(sv('polyline', {points: pts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' '), fill: 'none', stroke: PU_COLOR, 'stroke-width': 2, 'stroke-linejoin': 'round'}));
+    if (pts.length > 1) svg.append(sv('polyline', {points: pts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' '), fill: 'none', stroke: CCL_COLOR, 'stroke-width': 2, 'stroke-linejoin': 'round'}));
   }
   return svg;
 }
@@ -134,8 +138,8 @@ function legend(mode) {
     key.append(swatch('', 'snow temperature', `background:${TEMP_COLOR};height:3px;border:0`),
       swatch('', 'outlined = persistent weak layer flag', 'background:transparent;border:1.5px solid var(--color-text)'));
   } else {
-    for (const c of PU_CLASSES) key.append(swatch(c.color, `Punstable ${c.label}`));
-    key.append(swatch('#2a2f38', 'no Punstable'), swatch('', 'Punstable curve', `background:${PU_COLOR};height:3px;border:0`));
+    for (const c of CCL_CLASSES) key.append(swatch(c.color, c.label));
+    key.append(swatch('#c3c2b7', 'no value (top layers a ski sinks into)'), swatch('', 'SK38-CCL curve', `background:${CCL_COLOR};height:3px;border:0`));
   }
   return key;
 }
@@ -175,7 +179,7 @@ export function appendAwsome(figs, plot, noteHost, yMax) {
   if (!awsomeShown(plot)) return;
   const point = AWSOME_POINTS[plot];
   const a = figure('AWSOME Dry', 'flat field');
-  const b = figure('AWSOME Dry · Punstable', 'flat field');
+  const b = figure('AWSOME Dry · SK38-CCL', 'flat field');
   figs.append(a.fig, b.fig);
   const after = element('div', 'awsome-after');
   noteHost?.after(after);
@@ -192,11 +196,11 @@ export function appendAwsome(figs, plot, noteHost, yMax) {
     }
     const scale = yMax > 0 ? yMax : sharedScale([awsomeTop(data)]);
     a.body.replaceChildren(drawDry(data, 'grain', scale), withSiteLink(legend('grain'), data.url));
-    b.body.replaceChildren(drawDry(data, 'punstable', scale), withSiteLink(legend('punstable'), data.url));
+    b.body.replaceChildren(drawDry(data, 'sk38ccl', scale), withSiteLink(legend('sk38ccl'), data.url));
     const link = element('a', '', 'open AWSOME');
     link.href = data.url; link.target = '_blank'; link.rel = 'noopener';
     const note = element('p', 'plot-profile-note');
-    note.append(document.createTextNode(`AWSOME Dry profile (SnowpackBC, ${point.label}, flat field), drawn as on the AWSOME site. Punstable is the modelled probability that a layer is unstable (Mayer et al. 2022). ${point.elevation ? `Model point ${point.elevation} m. ` : ''}${data.stale ? 'SnowpackBC did not answer; showing the last copy read. ' : ''}${data.label} `), link);
+    note.append(document.createTextNode(`AWSOME Dry profile (SnowpackBC, ${point.label}, flat field), drawn as on the AWSOME site. SK38-CCL compares the crack length a layer needs to spread with the crack a skier can start on a 38° slope: under 1 is unstable, 0 would release on its own. ${point.elevation ? `Model point ${point.elevation} m. ` : ''}${data.stale ? 'SnowpackBC did not answer; showing the last copy read. ' : ''}${data.label} `), link);
     after.replaceChildren(note);
   }).catch(() => {
     if (!figs.isConnected) return;

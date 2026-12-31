@@ -9,13 +9,15 @@ import {PAIR_PLOTS, PIT_MAX_AGE_DAYS, HARDNESS, simTemps, hardnessLabel, ageDays
    Each profile is hand-hardness bars by height above ground plus a temperature trace in its own panel,
    drawn as in the Banff Snowpack site. All data text is inserted as text, never as HTML. */
 const NS = 'http://www.w3.org/2000/svg';
-/* ICSSG grain-form colours, as on the Banff Snowpack site. */
+/* Grain colours of Horton et al. (2020), as on the AWSOME dashboards and the Banff Snowpack site. New snow and
+   graupel share a colour. GRAIN_EDGE is a thin outline, so the pale colours show on white. */
+const GRAIN_EDGE = 'rgba(60,60,60,.55)';
 const GRAIN = {
-  PP: ['#00ff00', 'Precipitation particles'], PPgp: ['#808080', 'Graupel'], MM: ['#ffd700', 'Machine-made'],
-  DF: ['#228b22', 'Decomposing and fragmented'], RG: ['#ffb6c1', 'Rounded grains'],
-  FC: ['#add8e6', 'Faceted crystals'], FCxr: ['#6495ed', 'Rounding faceted'], DH: ['#0000ff', 'Depth hoar'],
-  SH: ['#ff00ff', 'Surface hoar'], MF: ['#ff0000', 'Melt forms'], MFcr: ['#8b0000', 'Melt-freeze crust'],
-  IF: ['#00ffff', 'Ice formation']
+  PP: ['#ffde00', 'Precipitation particles'], PPgp: ['#ffde00', 'Graupel'], MM: ['#999999', 'Machine-made'],
+  DF: ['#f1f501', 'Decomposing and fragmented'], RG: ['#ffccd9', 'Rounded grains'],
+  FC: ['#b2edff', 'Faceted crystals'], FCxr: ['#dacef4', 'Rounding faceted'], DH: ['#4678e8', 'Depth hoar'],
+  SH: ['#ee3a1d', 'Surface hoar'], MF: ['#d5ebb5', 'Melt forms'], MFcr: ['#addd8e', 'Melt-freeze crust'],
+  IF: ['#a3ddbb', 'Ice formation']
 };
 const KEY_GRAINS = ['PP', 'DF', 'RG', 'FC', 'FCxr', 'DH', 'SH', 'MF', 'MFcr'];
 const TEMP_COLOR = '#d9472b';
@@ -97,7 +99,7 @@ function drawProfile({layers, temps, tests, hsMax, aria, observed, bykFlags = fa
     const hh = Math.max(0.6, yb - yt - (yb - yt > 3 ? 1 : 0));
     const xl = xh(Number.isFinite(h) ? h : 1), wd = Math.max(1, x0 - xl), r = Math.min(3, hh / 2, wd / 2);
     const path = sv('path', {d: `M${x0},${yt} H${xl + r} Q${xl},${yt} ${xl},${yt + r} V${yt + hh - r} Q${xl},${yt + hh} ${xl + r},${yt + hh} H${x0} Z`,
-      fill: grainColor(g), 'fill-opacity': Number.isFinite(h) ? 0.95 : 0.45, stroke: f & 2 ? ink : 'none', 'stroke-width': f & 2 ? 1.2 : 0});
+      fill: grainColor(g), 'fill-opacity': Number.isFinite(h) ? 0.95 : 0.45, stroke: f & 2 ? ink : GRAIN_EDGE, 'stroke-width': f & 2 ? 1.4 : 0.6});
     const tip = [`${top}–${bot} cm`, grainName(g), `hardness ${hardnessLabel(h)}`];
     if (Number.isFinite(rho)) tip.push(`${rho} kg/m³`);
     if (!observed && Number.isFinite(T)) tip.push(`${T} °C`);
